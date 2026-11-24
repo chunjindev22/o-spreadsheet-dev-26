@@ -1,0 +1,18 @@
+<templates>
+  <t t-name="o-spreadsheet-CogWheelMenu">
+    <span
+      class="oi oi-filled os-cog-wheel-menu-icon o-button-icon"
+      data-icon="settings_f"
+      t-on-click="this.toggleMenu"
+      t-ref="this.buttonRef"
+    />
+    <MenuPopover
+      t-if="this.menuState.isOpen"
+      menuId="this.menuId"
+      anchorRect="this.menuState.anchorRect"
+      menuItems="this.menuState.menuItems"
+      onClose="() => this.menuState.isOpen=false"
+      width="160"
+    />
+  </t>
+</templates>

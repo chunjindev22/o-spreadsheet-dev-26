@@ -1,0 +1,25 @@
+{
+  "compilerOptions": {
+    "module": "ES6",
+    "target": "ESNext",
+    "preserveConstEnums": true,
+    "noImplicitThis": true,
+    "moduleResolution": "bundler",
+    "removeComments": false,
+    "alwaysStrict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": false,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "strictPropertyInitialization": true,
+    "strictNullChecks": true,
+    "esModuleInterop": true,
+    "allowJs": true,
+    "sourceMap": true,
+    "strictBindCallApply": true,
+    "noImplicitAny": false,
+    "strict": false
+  },
+  "include": ["src"],
+  "autoImportFileExcludePatterns": ["src/index.ts"]
+}

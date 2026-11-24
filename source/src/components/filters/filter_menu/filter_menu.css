@@ -1,0 +1,56 @@
+.o-spreadsheet {
+  .o-filter-menu {
+    width: 245px;
+    user-select: none;
+
+    .o-filter-menu-content {
+      padding: 0 16px;
+    }
+
+    .o_side_panel_collapsible_title {
+      font-size: inherit;
+      padding: 0 0 4px 0 !important;
+      font-weight: 400 !important;
+
+      .collapsor .o-icon {
+        opacity: 0.8;
+      }
+
+      .collapsor-arrow {
+        transform-origin: 6px 8px;
+
+        .o-icon {
+          width: 12px;
+          height: 16px;
+        }
+      }
+    }
+
+    .o-filter-menu-item {
+      display: flex;
+      cursor: pointer;
+      user-select: none;
+      line-height: 1;
+
+      &.selected,
+      &:hover {
+        background-color: var(--os-hovered-menu-item-color);
+      }
+    }
+
+    .o-filter-menu-buttons {
+      margin-top: 9px;
+
+      .o-button {
+        height: 26px;
+      }
+
+      .o-filter-menu-cancel {
+        background-color: light-dark(var(--os-button-bg), var(--os-gray-400));
+        &:hover {
+          background-color: var(--os-gray-500) !important;
+        }
+      }
+    }
+  }
+}

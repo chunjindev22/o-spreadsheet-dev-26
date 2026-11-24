@@ -1,0 +1,29 @@
+.o-spreadsheet {
+  .o-autofill {
+    position: absolute;
+    border: 1px solid white;
+    background-color: var(--os-selection-border-color);
+    height: var(--os-autofill-edge-length);
+    width: var(--os-autofill-edge-length);
+  }
+
+  .o-autofill-handler {
+    position: absolute;
+    height: var(--os-autofill-edge-length);
+    width: var(--os-autofill-edge-length);
+    z-index: var(--os-components-importance-grid-overlay);
+    &:hover {
+      cursor: crosshair;
+    }
+  }
+
+  .o-autofill-nextvalue {
+    position: absolute;
+    background-color: var(--os-white);
+    border: 1px solid var(--os-black);
+    padding: 5px;
+    font-size: 12px;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+}

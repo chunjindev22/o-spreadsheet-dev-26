@@ -1,0 +1,480 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`Context MenuPopover integration tests context menu simple rendering 1`] = `
+<div
+  class="o-menu"
+  style="width: 250px;"
+>
+  
+  <div
+    class="o-menu-item d-flex justify-content-between align-items-center"
+    data-name="cut"
+    tabindex="-1"
+    title="Cut"
+  >
+    <div
+      class="d-flex w-100"
+    >
+      <div
+        class="o-menu-item-icon d-flex align-items-center flex-shrink-0"
+      >
+        <svg
+          class="o-icon"
+          viewBox="0 0 18 18"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path
+            d="M3 2v2l4.5 5-1.2 1.3c-.4-.2-.8-.3-1.3-.3-1.7 0-3 1.3-3 3s1.3 3 3 3 3-1.3 3-3c0-.5-.1-.9-.3-1.3L9 10.4l1.3 1.3c-.2.4-.3.8-.3 1.3 0 1.7 1.3 3 3 3s3-1.3 3-3-1.3-3-3-3c-.5 0-.9.1-1.3.3L10.4 9 15 4.4V2h-.4L9 7.6 3.4 2H3Zm2 12.5c-.8 0-1.5-.7-1.5-1.5s.7-1.5 1.5-1.5 1.5.7 1.5 1.5-.7 1.5-1.5 1.5Zm9.5-1.5c0 .8-.7 1.5-1.5 1.5s-1.5-.7-1.5-1.5.7-1.5 1.5-1.5 1.5.7 1.5 1.5ZM9 8.5c.3 0 .5.2.5.5s-.2.5-.5.5-.5-.2-.5-.5.2-.5.5-.5"
+            fill="currentColor"
+          />
+        </svg>
+      </div>
+      
+      <div
+        class="o-menu-item-name align-middle text-truncate"
+      >
+        Cut
+      </div>
+      <div
+        class="o-menu-item-description ms-auto text-truncate"
+      >
+        Ctrl+X
+      </div>
+      
+      
+    </div>
+  </div>
+  
+  <div
+    class="o-menu-item d-flex justify-content-between align-items-center"
+    data-name="copy"
+    tabindex="-1"
+    title="Copy"
+  >
+    <div
+      class="d-flex w-100"
+    >
+      <div
+        class="o-menu-item-icon d-flex align-items-center flex-shrink-0"
+      >
+        <div
+          class="o-icon"
+        >
+          <i
+            class="oi"
+            data-icon="assignment"
+          />
+        </div>
+      </div>
+      
+      <div
+        class="o-menu-item-name align-middle text-truncate"
+      >
+        Copy
+      </div>
+      <div
+        class="o-menu-item-description ms-auto text-truncate"
+      >
+        Ctrl+C
+      </div>
+      
+      
+    </div>
+  </div>
+  
+  <div
+    class="o-menu-item d-flex justify-content-between align-items-center"
+    data-name="paste"
+    tabindex="-1"
+    title="Paste"
+  >
+    <div
+      class="d-flex w-100"
+    >
+      <div
+        class="o-menu-item-icon d-flex align-items-center flex-shrink-0"
+      >
+        <svg
+          class="o-icon"
+          viewBox="0 0 18 18"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path
+            d="M14.5 2.5H11C10.7 1.6 10 1 9 1s-1.5.5-2 1.5H3.5C2.5 2.5 2 3 2 4v11c0 1 .5 1.5 1.5 1.5h11c1 0 1.5-.5 1.5-1.5V4c0-1-.5-1.5-1.5-1.5Zm-4.75.75c0 .5-.34.75-.75.75s-.75-.34-.75-.75.34-.75.75-.75.75.34.75.75ZM14.5 15h-11V4H5v2.5h8V4h1.5v11"
+            fill="currentColor"
+          />
+        </svg>
+      </div>
+      
+      <div
+        class="o-menu-item-name align-middle text-truncate"
+      >
+        Paste
+      </div>
+      <div
+        class="o-menu-item-description ms-auto text-truncate"
+      >
+        Ctrl+V
+      </div>
+      
+      
+    </div>
+  </div>
+  
+  <div
+    class="o-menu-item d-flex justify-content-between align-items-center"
+    data-name="paste_special"
+    tabindex="-1"
+    title="Paste special"
+  >
+    <div
+      class="d-flex w-100"
+    >
+      <div
+        class="o-menu-item-icon d-flex align-items-center flex-shrink-0"
+      >
+        <svg
+          class="o-icon"
+          viewBox="0 0 18 18"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path
+            d="M14.5 2.5H11C10.7 1.6 10 1 9 1s-1.5.5-2 1.5H3.5C2.5 2.5 2 3 2 4v11c0 1 .5 1.5 1.5 1.5h11c1 0 1.5-.5 1.5-1.5V4c0-1-.5-1.5-1.5-1.5Zm-4.75.75c0 .5-.34.75-.75.75s-.75-.34-.75-.75.34-.75.75-.75.75.34.75.75ZM14.5 15h-11V4H5v2.5h8V4h1.5v11"
+            fill="currentColor"
+          />
+        </svg>
+      </div>
+      
+      <div
+        class="o-menu-item-name align-middle text-truncate"
+      >
+        Paste special
+      </div>
+      
+      <div
+        class="o-menu-item-root ms-auto align-items-center d-flex gap-1"
+      >
+        <div
+          class="o-icon"
+        >
+          <i
+            class="oi"
+            data-icon="arrow_right"
+          />
+        </div>
+      </div>
+      
+    </div>
+  </div>
+  <div
+    class="o-separator border-bottom"
+  />
+  
+  
+  <div
+    class="o-menu-item d-flex justify-content-between align-items-center"
+    data-name="data_analysis"
+    tabindex="-1"
+    title="Data analysis"
+  >
+    <div
+      class="d-flex w-100"
+    >
+      <div
+        class="o-menu-item-icon d-flex align-items-center flex-shrink-0"
+      >
+        <svg
+          class="o-icon"
+          viewBox="0 0 512 512"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path
+            d="M319 174c71 0 129 58 129 129 0 27-8 52-23 73l66 66-33 33-66-66c-21 14-46 23-73 23-71 0-129-58-129-129s57-129 129-129m0 47c-45 0-82 37-82 82s36 82 82 82 82-37 82-82-37-82-82-82m-152 70a155 155 0 0 0 0 12c0 12 1 24 4 35H25v-47zM119 33v235H49V33zm94 94v66c-21 20-36 46-43 75h-28V127zm94-47v71a152 152 0 0 0-70 24V80zm94 23v71a152 152 0 0 0-70-24v-47z"
+            fill="currentColor"
+          />
+        </svg>
+      </div>
+      
+      <div
+        class="o-menu-item-name align-middle text-truncate"
+      >
+        Data analysis
+      </div>
+      
+      
+    </div>
+  </div>
+  <div
+    class="o-separator border-bottom"
+  />
+  
+  
+  <div
+    class="o-menu-item d-flex justify-content-between align-items-center"
+    data-name="add_row_before"
+    tabindex="-1"
+    title="Insert row"
+  >
+    <div
+      class="d-flex w-100"
+    >
+      <div
+        class="o-menu-item-icon d-flex align-items-center flex-shrink-0"
+      >
+        <svg
+          class="o-icon"
+          viewBox="0 0 18 18"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path
+            d="M3.5 14.5A1.5 1.5 0 0 0 5 16h10a1.5 1.5 0 0 0 1.5-1.5v-7h-3V5h3V1.5A1.5 1.5 0 0 0 15 0H5a1.5 1.5 0 0 0-1.5 1.5v2h-3V9h3M15 12.5v2H5v-2M15 9v2H5V9m10-7.5v2H5v-2M12 5v2.5H2V5"
+            fill="currentColor"
+          />
+        </svg>
+      </div>
+      
+      <div
+        class="o-menu-item-name align-middle text-truncate"
+      >
+        Insert row
+      </div>
+      
+      
+    </div>
+  </div>
+  
+  <div
+    class="o-menu-item d-flex justify-content-between align-items-center"
+    data-name="add_column_before"
+    tabindex="-1"
+    title="Insert column"
+  >
+    <div
+      class="d-flex w-100"
+    >
+      <div
+        class="o-menu-item-icon d-flex align-items-center flex-shrink-0"
+      >
+        <svg
+          class="o-icon"
+          viewBox="0 0 18 18"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path
+            d="M15.5 3A1.5 1.5 0 0 1 17 4.5v10a1.5 1.5 0 0 1-1.5 1.5h-7v-3H6v3H2.5A1.5 1.5 0 0 1 1 14.5v-10A1.5 1.5 0 0 1 2.5 3h2V0H10v3m3.5 11.5h2v-10h-2m-3.5 10h2v-10h-2m-7.5 10h2v-10h-2m3.5 7h2.5v-10H6"
+            fill="currentColor"
+          />
+        </svg>
+      </div>
+      
+      <div
+        class="o-menu-item-name align-middle text-truncate"
+      >
+        Insert column
+      </div>
+      
+      
+    </div>
+  </div>
+  
+  <div
+    class="o-menu-item d-flex justify-content-between align-items-center"
+    data-name="insert_cell"
+    tabindex="-1"
+    title="Insert cells"
+  >
+    <div
+      class="d-flex w-100"
+    >
+      <div
+        class="o-menu-item-icon d-flex align-items-center flex-shrink-0"
+      >
+        <svg
+          class="o-icon"
+          viewBox="0 0 18 18"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path
+            d="M.5 2A1.5 1.5 0 0 1 2 .5h14A1.5 1.5 0 0 1 17.5 2v14a1.5 1.5 0 0 1-1.5 1.5H2A1.5 1.5 0 0 1 .5 16V2H2v14h14V2H2"
+            fill="currentColor"
+          />
+        </svg>
+      </div>
+      
+      <div
+        class="o-menu-item-name align-middle text-truncate"
+      >
+        Insert cells
+      </div>
+      
+      <div
+        class="o-menu-item-root ms-auto align-items-center d-flex gap-1"
+      >
+        <div
+          class="o-icon"
+        >
+          <i
+            class="oi"
+            data-icon="arrow_right"
+          />
+        </div>
+      </div>
+      
+    </div>
+  </div>
+  <div
+    class="o-separator border-bottom"
+  />
+  
+  
+  <div
+    class="o-menu-item d-flex justify-content-between align-items-center"
+    data-name="delete_row"
+    tabindex="-1"
+    title="Delete row 8"
+  >
+    <div
+      class="d-flex w-100"
+    >
+      <div
+        class="o-menu-item-icon d-flex align-items-center flex-shrink-0"
+      >
+        <div
+          class="o-icon"
+        >
+          <i
+            class="oi"
+            data-icon="delete"
+          />
+        </div>
+      </div>
+      
+      <div
+        class="o-menu-item-name align-middle text-truncate"
+      >
+        Delete row 8
+      </div>
+      
+      
+    </div>
+  </div>
+  
+  <div
+    class="o-menu-item d-flex justify-content-between align-items-center"
+    data-name="delete_column"
+    tabindex="-1"
+    title="Delete column C"
+  >
+    <div
+      class="d-flex w-100"
+    >
+      <div
+        class="o-menu-item-icon d-flex align-items-center flex-shrink-0"
+      >
+        <div
+          class="o-icon"
+        >
+          <i
+            class="oi"
+            data-icon="delete"
+          />
+        </div>
+      </div>
+      
+      <div
+        class="o-menu-item-name align-middle text-truncate"
+      >
+        Delete column C
+      </div>
+      
+      
+    </div>
+  </div>
+  
+  <div
+    class="o-menu-item d-flex justify-content-between align-items-center"
+    data-name="delete_cell"
+    tabindex="-1"
+    title="Delete cells"
+  >
+    <div
+      class="d-flex w-100"
+    >
+      <div
+        class="o-menu-item-icon d-flex align-items-center flex-shrink-0"
+      >
+        <div
+          class="o-icon"
+        >
+          <i
+            class="oi"
+            data-icon="delete"
+          />
+        </div>
+      </div>
+      
+      <div
+        class="o-menu-item-name align-middle text-truncate"
+      >
+        Delete cells
+      </div>
+      
+      <div
+        class="o-menu-item-root ms-auto align-items-center d-flex gap-1"
+      >
+        <div
+          class="o-icon"
+        >
+          <i
+            class="oi"
+            data-icon="arrow_right"
+          />
+        </div>
+      </div>
+      
+    </div>
+  </div>
+  <div
+    class="o-separator border-bottom"
+  />
+  
+  
+  <div
+    class="o-menu-item d-flex justify-content-between align-items-center"
+    data-name="insert_link"
+    tabindex="-1"
+    title="Insert link"
+  >
+    <div
+      class="d-flex w-100"
+    >
+      <div
+        class="o-menu-item-icon d-flex align-items-center flex-shrink-0"
+      >
+        <div
+          class="o-icon"
+        >
+          <i
+            class="oi"
+            data-icon="link"
+          />
+        </div>
+      </div>
+      
+      <div
+        class="o-menu-item-name align-middle text-truncate"
+      >
+        Insert link
+      </div>
+      <div
+        class="o-menu-item-description ms-auto text-truncate"
+      >
+        Ctrl+Shift+K
+      </div>
+      
+      
+    </div>
+  </div>
+  
+</div>
+`;

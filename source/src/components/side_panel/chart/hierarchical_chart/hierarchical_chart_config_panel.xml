@@ -1,0 +1,18 @@
+<templates>
+  <t t-name="o-spreadsheet-HierarchicalChartConfigPanel">
+    <div>
+      <ChartDataSourceComponent
+        chartId="this.props.chartId"
+        definition="this.props.definition"
+        updateChart="this.props.updateChart"
+        canUpdateChart="this.props.canUpdateChart"
+        onErrorMessagesChanged.bind="this.onErrorMessagesChanged"
+        getLabelRangeOptions="() => []"
+        dataSeriesTitle.translate="Hierarchy"
+        labelRangeTitle.translate="Values"
+      />
+
+      <ChartErrorSection t-if="this.errorMessages.length" messages="this.errorMessages"/>
+    </div>
+  </t>
+</templates>

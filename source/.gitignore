@@ -1,0 +1,19 @@
+node_modules/
+.idea/
+.vscode/
+dist/
+build/
+.npmrc
+/coverage/
+logs/
+.claude/settings.local.json
+
+debug.log
+.git.cache
+**/.DS_Store
+tests/__xlsx__/xlsx_demo_data/*
+# Excel temp file
+tests/__xlsx__/~$xlsx_demo_data.xlsx
+tests/**/__diff_output__
+
+tools/owl_templates/_compiled/*

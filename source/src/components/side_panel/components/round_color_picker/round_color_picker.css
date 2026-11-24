@@ -1,0 +1,8 @@
+.o-spreadsheet {
+  .o-round-color-picker-button {
+    width: 20px;
+    height: 20px;
+    cursor: pointer;
+    background-position: 1px 1px;
+  }
+}

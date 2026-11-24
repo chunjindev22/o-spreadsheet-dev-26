@@ -1,0 +1,16 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`Checkbox Can render a checkbox 1`] = `
+<div>
+  <label
+    class="o-checkbox d-flex align-items-center"
+    role="button"
+  >
+    <input
+      class="me-2 flex-shrink-0 border"
+      type="checkbox"
+    />
+    
+  </label>
+</div>
+`;

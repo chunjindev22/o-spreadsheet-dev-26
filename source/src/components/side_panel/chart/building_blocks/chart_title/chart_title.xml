@@ -1,0 +1,18 @@
+<templates>
+  <t t-name="o-spreadsheet.ChartTitle">
+    <Section class="'o-chart-title ' + (this.props.class ?? '')" title="this.props.name">
+      <TextInput
+        value="this.props.title"
+        onChange.bind="this.updateTitle"
+        placeholder="this.props.placeholder"
+        alwaysShowBorder="true"
+      />
+      <TextStyler
+        style="this.props.style"
+        updateStyle="this.props.updateStyle"
+        defaultStyle="this.props.defaultStyle"
+        hasHorizontalAlign="true"
+      />
+    </Section>
+  </t>
+</templates>

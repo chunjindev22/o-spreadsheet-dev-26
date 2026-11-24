@@ -1,0 +1,14 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`Panel color picker Can render a panel color picker component 1`] = `
+<div>
+  <div
+    class="o-spreadsheet"
+  >
+    <div
+      class="o-round-color-picker-button rounded-circle border os-theme-dependant"
+    />
+    
+  </div>
+</div>
+`;

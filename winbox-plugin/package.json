@@ -1,0 +1,46 @@
+{
+  "name": "@o-spreadsheet/winbox-plugin",
+  "version": "1.0.0",
+  "description": "WinBox floating window manager plugin for @odoo/o-spreadsheet",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.esm.js",
+  "browser": "./dist/winbox-plugin.iife.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.esm.js",
+      "require": "./dist/index.cjs"
+    },
+    "./style.css": "./dist/winbox-plugin.css"
+  },
+  "files": [
+    "dist",
+    "docs",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "build:static": "npm run build && node scripts/build_static.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "demo": "npm run build && node scripts/serve_demo.mjs"
+  },
+  "dependencies": {
+    "winbox": "^0.2.82"
+  },
+  "peerDependencies": {
+    "@odoo/o-spreadsheet": "^20.0.0",
+    "@odoo/owl": ">=3.0.0-alpha.50"
+  },
+  "devDependencies": {
+    "@odoo/o-spreadsheet": "20.0.7",
+    "@odoo/owl": "3.0.0-alpha.50",
+    "esbuild": "^0.25.0",
+    "jsdom": "^26.0.0",
+    "typescript": "^5.8.2",
+    "vitest": "^3.0.8"
+  },
+  "license": "LGPL-3.0-or-later"
+}

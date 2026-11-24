@@ -1,0 +1,15 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`CogWheelMenu Can render a cog wheel menu 1`] = `
+<div>
+  <div
+    class="o-spreadsheet"
+  >
+    <span
+      class="oi oi-filled os-cog-wheel-menu-icon o-button-icon"
+      data-icon="settings_f"
+    />
+    
+  </div>
+</div>
+`;

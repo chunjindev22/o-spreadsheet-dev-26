@@ -1,0 +1,92 @@
+<templates>
+  <t t-name="o-spreadsheet-Composer">
+    <div class="o-composer-container w-100 h-100" t-ref="this.containerRef">
+      <t t-set="autoCompleteProposals" t-value="this.props.composerStore.autoCompleteProposals"/>
+      <t t-set="canBeToggled" t-value="this.props.composerStore.canBeToggled"/>
+      <t
+        t-set="assistantIsAvailable"
+        t-value="this.props.showAssistant and (autoCompleteProposals.length or this.functionDescriptionState.showDescription)"
+      />
+      <div class="d-flex flex-row position-relative">
+        <span
+          t-if="this.props.focus !== 'inactive' and assistantIsAvailable and canBeToggled and this.assistant.forcedClosed"
+          role="button"
+          title="Show formula help"
+          t-on-click.stop="this.openAssistant"
+          t-on-pointerdown.prevent.stop=""
+          t-on-pointerup.stop=""
+          class="oi-stack position-absolute translate-middle force-open-assistant fs-4">
+          <i class="oi oi-filled oi-stack-1x o-composer-assistant-icon-bg" data-icon="circle_f"/>
+          <i class="oi oi-filled oi-stack-1x" data-icon="help_f"/>
+        </span>
+        <div
+          class="o-composer w-100 text-start"
+          t-att-class="{ 'text-muted': this.env.model.getters.isReadonly(), 'active': this.props.focus !== 'inactive' }"
+          t-att-style="this.props.inputStyle"
+          t-ref="this.composerRef"
+          tabindex="1"
+          t-att-contenteditable="this.env.model.getters.isReadonly() ? 'false' : 'plaintext-only'"
+          t-att-placeHolder="this.props.placeholder"
+          t-att-inputmode="this.props.inputMode"
+          spellcheck="false"
+          t-on-keydown="this.onKeydown"
+          t-on-mousewheel.stop=""
+          t-on-input="this.onInput"
+          t-on-pointerdown="this.onMousedown"
+          t-on-pointerup="this.onMouseup"
+          t-on-click="this.onClick"
+          t-on-keyup="this.onKeyup"
+          t-on-paste="this.onPaste"
+          t-on-compositionstart="this.onCompositionStart"
+          t-on-compositionend="this.onCompositionEnd"
+          t-on-dblclick="this.onDblClick"
+          t-on-contextmenu="this.onContextMenu"
+          t-on-blur="this.onBlur"
+          t-on-wheel="this.onWheel"
+        />
+      </div>
+      <div
+        class="o-composer-assistant-container shadow position-absolute z-1"
+        t-att-style="this.assistantContainerStyle"
+        t-if="this.props.focus !== 'inactive' and assistantIsAvailable and !(canBeToggled and this.assistant.forcedClosed)"
+        t-on-wheel.stop=""
+        t-on-pointerdown.stop=""
+        t-on-pointerup.stop=""
+        t-on-click.stop="">
+        <span
+          t-if="canBeToggled and !this.assistant.forcedClosed"
+          role="button"
+          t-on-click="this.closeAssistant"
+          t-on-pointerdown.prevent.stop=""
+          class="oi-stack position-absolute top-0 start-100 translate-middle fs-4">
+          <i class="oi oi-filled oi-stack-1x o-composer-assistant-icon-bg" data-icon="circle_f"/>
+          <i class="oi oi-filled oi-stack-1x" data-icon="cancel_f"/>
+        </span>
+        <div class="o-composer-assistant overflow-auto" t-att-style="this.assistantStyle">
+          <FunctionDescriptionProvider
+            t-if="this.functionDescriptionState.showDescription"
+            functionDescription="this.functionDescriptionState.functionDescription"
+            argsToFocus="this.functionDescriptionState.argsToFocus"
+            repeatingArgGroupIndex="this.functionDescriptionState.repeatingArgGroupIndex"
+          />
+          <div
+            t-if="this.functionDescriptionState.showDescription and autoCompleteProposals.length"
+            class="border-top"
+          />
+          <TextValueProvider
+            t-if="autoCompleteProposals.length"
+            proposals="autoCompleteProposals"
+            selectedIndex="this.props.composerStore.autoCompleteSelectedIndex"
+            onValueSelected.bind="this.autoComplete"
+            onValueHovered.bind="this.props.composerStore.selectAutoCompleteIndex"
+          />
+        </div>
+      </div>
+      <SpeechBubble
+        t-if="this.displaySpeechBubble"
+        content="this.props.composerStore.hoveredContentEvaluation"
+        anchorRect="this.composerState.hoveredRect"
+      />
+    </div>
+  </t>
+</templates>

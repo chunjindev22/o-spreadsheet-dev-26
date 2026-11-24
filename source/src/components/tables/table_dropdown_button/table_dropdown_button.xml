@@ -1,0 +1,20 @@
+<templates>
+  <t t-name="o-spreadsheet-TableDropdownButton">
+    <div class="o-table-widget d-flex align-item-center" t-att-class="this.class">
+      <ActionButton
+        action="this.action"
+        hasTriangleDownIcon="true"
+        t-on-click="this.onClick"
+        class="'opacity-100'"
+      />
+    </div>
+    <TableStylesPopover
+      tableConfig="this.tableConfig"
+      onStylePicked.bind="this.onStylePicked"
+      popoverProps="this.state.popoverProps"
+      closePopover.bind="this.closePopover"
+      tableStyles="this.tableStyles"
+      type="'table'"
+    />
+  </t>
+</templates>

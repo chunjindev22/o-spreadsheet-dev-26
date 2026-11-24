@@ -1,0 +1,79 @@
+<templates>
+  <t t-name="o-spreadsheet-SidePanel">
+    <t t-if="this.props.isCollapsed" t-call="o-spreadsheet-SidePanelCollapsed"/>
+    <t t-else="" t-call="o-spreadsheet-SidePanelExtended"/>
+  </t>
+
+  <t t-name="o-spreadsheet-SidePanelExtended">
+    <div class="o-sidePanel h-100 bg-white border-top border-start">
+      <div
+        class="o-sidePanelHeader d-flex align-items-center justify-content-between border-bottom">
+        <div
+          t-if="this.props.onToggleCollapsePanel"
+          class="o-collapse-panel o-sidePanelAction rounded"
+          t-on-click="this.props.onToggleCollapsePanel">
+          <i class="oi" data-icon="keyboard_double_arrow_right"/>
+        </div>
+        <div class="o-sidePanelTitle o-fw-bold ms-2" t-out="this.getTitle()"/>
+        <div
+          t-if="this.props.isPinned"
+          class="o-pin-panel o-sidePanelAction ms-auto rounded active"
+          t-on-click="this.props.onTogglePinPanel">
+          <i class="oi" data-icon="push_pin"/>
+        </div>
+        <div
+          class="o-sidePanelClose o-sidePanelAction rounded"
+          t-on-click="this.props.onCloseSidePanel">
+          ✕
+        </div>
+      </div>
+      <div class="o-sidePanelBody-container d-flex flex-grow-1 ">
+        <div class="o-sidePanel-handle-container">
+          <div
+            class="o-sidePanel-handle"
+            t-on-pointerdown="this.props.onStartHandleDrag"
+            t-on-dblclick="this.props.onResetPanelSize">
+            <t t-call="o-spreadsheet-Icon.THIN_DRAG_HANDLE"/>
+          </div>
+        </div>
+        <div class="o-sidePanelBody">
+          <t
+            t-component="this.props.panelContent.Body"
+            t-props="this.props.panelProps"
+            onCloseSidePanel="this.props.onCloseSidePanel"
+          />
+        </div>
+        <div class="o-sidePanelFooter" t-if="this.props.panelContent?.Footer">
+          <t t-component="this.props.panelContent.Footer" t-props="this.props.panelProps"/>
+        </div>
+      </div>
+    </div>
+  </t>
+
+  <t t-name="o-spreadsheet-SidePanelCollapsed">
+    <div
+      class="o-sidePanel collapsed w-100 h-100 bg-white border-start"
+      t-on-click="this.props.onToggleCollapsePanel">
+      <div class="d-flex flex-column align-items-center">
+        <div
+          t-if="this.props.onToggleCollapsePanel"
+          class="o-collapse-panel o-sidePanelAction rounded mb-1">
+          <i class="oi" data-icon="keyboard_double_arrow_left"/>
+        </div>
+        <div
+          t-if="this.props.isPinned"
+          class="o-pin-panel o-sidePanelAction ms-auto rounded active"
+          t-on-click="this.props.onTogglePinPanel">
+          <i class="oi" data-icon="push_pin"/>
+        </div>
+        <div
+          class="o-sidePanelClose o-sidePanelAction rounded mb-1"
+          t-on-click.stop="this.props.onCloseSidePanel">
+          ✕
+        </div>
+
+        <div class="o-sidePanelTitle o-fw-bold" t-out="this.getTitle()"/>
+      </div>
+    </div>
+  </t>
+</templates>

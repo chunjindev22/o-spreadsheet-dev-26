@@ -1,0 +1,7 @@
+<templates>
+  <t t-name="o-spreadsheet-StandaloneGridCanvas">
+    <t t-foreach="this.carouselDataViews" t-as="carouselDataView" t-key="carouselDataView_index">
+      <CarouselDataViewPrint t-props="carouselDataView"/>
+    </t>
+  </t>
+</templates>

@@ -1,0 +1,288 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`BottomBar component Can open the list of statistics 1`] = `
+<div
+  class="o-menu"
+  style="width: 250px;"
+>
+  
+  <div
+    class="o-menu-item d-flex justify-content-between align-items-center"
+    data-name="Sum"
+    tabindex="-1"
+    title="Sum: 24"
+  >
+    <div
+      class="d-flex w-100"
+    >
+      
+      <div
+        class="o-menu-item-name align-middle text-truncate"
+      >
+        Sum: 24
+      </div>
+      
+      
+    </div>
+  </div>
+  
+  <div
+    class="o-menu-item d-flex justify-content-between align-items-center"
+    data-name="Avg"
+    tabindex="-1"
+    title="Avg: 24"
+  >
+    <div
+      class="d-flex w-100"
+    >
+      
+      <div
+        class="o-menu-item-name align-middle text-truncate"
+      >
+        Avg: 24
+      </div>
+      
+      
+    </div>
+  </div>
+  
+  <div
+    class="o-menu-item d-flex justify-content-between align-items-center"
+    data-name="Min"
+    tabindex="-1"
+    title="Min: 24"
+  >
+    <div
+      class="d-flex w-100"
+    >
+      
+      <div
+        class="o-menu-item-name align-middle text-truncate"
+      >
+        Min: 24
+      </div>
+      
+      
+    </div>
+  </div>
+  
+  <div
+    class="o-menu-item d-flex justify-content-between align-items-center"
+    data-name="Max"
+    tabindex="-1"
+    title="Max: 24"
+  >
+    <div
+      class="d-flex w-100"
+    >
+      
+      <div
+        class="o-menu-item-name align-middle text-truncate"
+      >
+        Max: 24
+      </div>
+      
+      
+    </div>
+  </div>
+  
+  <div
+    class="o-menu-item d-flex justify-content-between align-items-center"
+    data-name="Count"
+    tabindex="-1"
+    title="Count: 1"
+  >
+    <div
+      class="d-flex w-100"
+    >
+      
+      <div
+        class="o-menu-item-name align-middle text-truncate"
+      >
+        Count: 1
+      </div>
+      
+      
+    </div>
+  </div>
+  
+  <div
+    class="o-menu-item d-flex justify-content-between align-items-center"
+    data-name="Count Numbers"
+    tabindex="-1"
+    title="Count Numbers: 1"
+  >
+    <div
+      class="d-flex w-100"
+    >
+      
+      <div
+        class="o-menu-item-name align-middle text-truncate"
+      >
+        Count Numbers: 1
+      </div>
+      
+      
+    </div>
+  </div>
+  
+</div>
+`;
+
+exports[`BottomBar component simple rendering 1`] = `
+<div
+  class="o-spreadsheet-bottom-bar o-two-columns d-flex flex-fill align-items-center overflow-hidden"
+>
+  <div
+    class="o-ripple-container position-relative add-sheet-container"
+  >
+    <div
+      class="position-absolute w-100 h-100"
+    >
+      
+    </div>
+    <div
+      class="position-relative"
+    >
+      <div
+        class="o-sheet-item o-add-sheet me-2 p-1"
+      >
+        <svg
+          class="o-icon plus"
+          viewBox="0 0 18 18"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path
+            d="M8 0h2v8h8v2h-8v8H8v-8H0V8h8"
+            fill="currentColor"
+          />
+        </svg>
+      </div>
+    </div>
+  </div>
+  
+  <div
+    class="o-ripple-container position-relative"
+  >
+    <div
+      class="position-absolute w-100 h-100"
+    >
+      
+    </div>
+    <div
+      class="position-relative"
+    >
+      <div
+        class="o-sheet-item o-list-sheets me-2 p-1"
+        composerfocusableelement="true"
+        tabindex="-1"
+      >
+        <svg
+          class="o-icon"
+          viewBox="0 0 384 384"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <rect
+            fill="currentColor"
+            height="42.667"
+            width="384"
+            x="0"
+            y="277.333"
+          />
+          <rect
+            fill="currentColor"
+            height="42.667"
+            width="384"
+            x="0"
+            y="170.667"
+          />
+          <rect
+            fill="currentColor"
+            height="42.667"
+            width="384"
+            x="0"
+            y="64"
+          />
+        </svg>
+      </div>
+    </div>
+  </div>
+  
+  <div
+    class="o-all-sheets position-relative d-flex h-100 flex-fill overflow-hidden"
+  >
+    
+    <div
+      class="o-sheet-list d-flex w-100 px-1"
+    >
+      <div
+        class="o-ripple-container position-relative"
+      >
+        <div
+          class="position-absolute w-100 h-100"
+        >
+          
+        </div>
+        <div
+          class="position-relative"
+        >
+          <div
+            class="o-sheet d-flex align-items-center user-select-none text-nowrap border-start border-end active"
+            composerfocusableelement="true"
+            data-id="Sheet1"
+            tabindex="-1"
+            title="Sheet1"
+          >
+            
+            <span
+              class="o-sheet-name"
+              contenteditable="false"
+            >
+              Sheet1
+            </span>
+            <span
+              class="o-sheet-icon ms-1 rounded"
+              tabindex="-1"
+            >
+              <div
+                class="o-icon"
+              >
+                <i
+                  class="oi"
+                  data-icon="arrow_drop_down"
+                />
+              </div>
+            </span>
+            
+          </div>
+        </div>
+      </div>
+      
+      
+    </div>
+    
+  </div>
+  
+  <div
+    class="ms-auto d-flex o-bottom-bar-statistic"
+  >
+    
+    <span
+      class="o-data-analysis-button me-4 rounded"
+    >
+      <svg
+        class="o-icon"
+        viewBox="0 0 512 512"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <path
+          d="M319 174c71 0 129 58 129 129 0 27-8 52-23 73l66 66-33 33-66-66c-21 14-46 23-73 23-71 0-129-58-129-129s57-129 129-129m0 47c-45 0-82 37-82 82s36 82 82 82 82-37 82-82-37-82-82-82m-152 70a155 155 0 0 0 0 12c0 12 1 24 4 35H25v-47zM119 33v235H49V33zm94 94v66c-21 20-36 46-43 75h-28V127zm94-47v71a152 152 0 0 0-70 24V80zm94 23v71a152 152 0 0 0-70-24v-47z"
+          fill="currentColor"
+        />
+      </svg>
+    </span>
+  </div>
+  
+  
+</div>
+`;

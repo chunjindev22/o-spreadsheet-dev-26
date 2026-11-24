@@ -1,0 +1,15 @@
+<templates>
+  <t t-name="o-spreadsheet-PivotDimensionOrder">
+    <div class="d-flex">
+      <div class="d-flex py-1 px-2 w-100 small">
+        <div class="pivot-dim-operator-label">Order by</div>
+        <Select
+          class="'flex-grow-1'"
+          values="this.orderSelectOptions"
+          selectedValue="this.selectedValue"
+          onChange="(value) => this.props.onUpdated(this.props.dimension, value)"
+        />
+      </div>
+    </div>
+  </t>
+</templates>

@@ -1,0 +1,56 @@
+<templates>
+  <t t-name="o-spreadsheet-ScorecardChartDesignPanel">
+    <t t-set="color_up">Color Up</t>
+    <t t-set="color_down">Color Down</t>
+    <GeneralDesignEditor
+      t-props="this.props"
+      defaultChartTitleFontSize="this.defaultScorecardTitleFontSize">
+      <t t-set-slot="general-extension">
+        <Section class="'pt-0'" title.translate="Number formatting">
+          <ChartHumanizeNumbers t-props="this.props"/>
+        </Section>
+      </t>
+    </GeneralDesignEditor>
+    <SidePanelCollapsible isInitiallyCollapsed="false" title.translate="Scorecard Design">
+      <t t-set-slot="content">
+        <ChartTitle
+          class="'pt-0'"
+          title="this.props.definition.keyDescr?.text ?? ''"
+          updateTitle.bind="this.setKeyText"
+          name.translate="Key Value Style"
+          placeholder.translate="Add a key value description"
+          updateStyle.bind="this.updateKeyStyle"
+          style="this.keyStyle"
+        />
+        <ChartTitle
+          class="'pt-0'"
+          title="this.props.definition.baselineDescr?.text ?? ''"
+          updateTitle.bind="this.setBaselineText"
+          name.translate="Baseline Style"
+          placeholder.translate="Add a baseline description"
+          updateStyle.bind="this.updateBaselineStyle"
+          style="this.baselineStyle"
+        />
+        <Section class="'o-chart-baseline-color pt-0'" title="this.colorsSectionTitle">
+          <div class="d-flex align-items-center mb-2">
+            <RoundColorPicker
+              currentColor="this.props.definition.baselineColorUp"
+              onColorPicked="(color) => this.setColor(color, 'baselineColorUp')"
+              title="color_up"
+            />
+            <span class="ps-2">Color on value increase</span>
+          </div>
+          <div class="d-flex align-items-center">
+            <RoundColorPicker
+              currentColor="this.props.definition.baselineColorDown"
+              onColorPicked="(color) => this.setColor(color, 'baselineColorDown')"
+              title="color_down"
+            />
+            <span class="ps-2">Color on value decrease</span>
+          </div>
+        </Section>
+      </t>
+    </SidePanelCollapsible>
+    <ChartAnnotation t-props="this.props"/>
+  </t>
+</templates>

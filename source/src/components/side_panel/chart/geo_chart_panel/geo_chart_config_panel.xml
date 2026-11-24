@@ -1,0 +1,23 @@
+<templates>
+  <t t-name="o-spreadsheet-GeoChartConfigPanel">
+    <div>
+      <GeoChartRegionSelectSection
+        chartId="this.props.chartId"
+        definition="this.props.definition"
+        updateChart="this.props.updateChart"
+      />
+
+      <ChartDataSourceComponent
+        chartId="this.props.chartId"
+        definition="this.props.definition"
+        updateChart="this.props.updateChart"
+        canUpdateChart="this.props.canUpdateChart"
+        onErrorMessagesChanged.bind="this.onErrorMessagesChanged"
+        getLabelRangeOptions.bind="this.getLabelRangeOptions"
+        labelRangeTitle.translate="Territories"
+      />
+
+      <ChartErrorSection t-if="this.errorMessages.length" messages="this.errorMessages"/>
+    </div>
+  </t>
+</templates>

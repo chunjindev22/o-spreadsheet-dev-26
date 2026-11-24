@@ -1,0 +1,17 @@
+.o-spreadsheet {
+  .o-popover {
+    position: absolute;
+    z-index: var(--os-components-importance-popover);
+    overflow: auto;
+    box-shadow: 1px 2px 5px 2px rgba(51, 51, 51, 0.15);
+    width: fit-content;
+    height: fit-content;
+    background-color: var(--os-popover-bg);
+  }
+}
+
+.o-spreadsheet.dark {
+  .o-popover {
+    border: 1px solid var(--os-border-color);
+  }
+}

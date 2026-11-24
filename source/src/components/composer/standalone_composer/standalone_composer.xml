@@ -1,0 +1,18 @@
+<templates>
+  <t t-name="o-spreadsheet-StandaloneComposer">
+    <div
+      class="o-standalone-composer border-bottom"
+      t-on-click.stop=""
+      t-att-class="this.containerClass"
+      t-att-title="this.props.title">
+      <Composer
+        focus="this.focus"
+        inputStyle="this.composerStyle"
+        onComposerContentFocused.bind="this.onFocus"
+        composerStore="this.standaloneComposerStore"
+        placeholder="this.props.placeholder"
+        delimitation="this.spreadsheetRect"
+      />
+    </div>
+  </t>
+</templates>

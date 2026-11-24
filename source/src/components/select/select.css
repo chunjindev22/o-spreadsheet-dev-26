@@ -1,0 +1,25 @@
+.o-spreadsheet {
+  /* Add a non-breaking space when the select is empty to keep the height consistent */
+  .o-select:empty::before {
+    content: "\00a0";
+  }
+
+  .o-select-dropdown {
+    min-width: 40px;
+
+    .o-select-option {
+      cursor: pointer;
+      user-select: none;
+      height: var(--os-desktop-menu-item-height);
+      padding: var(--os-menu-item-padding-vertical) 20px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+
+      &.o-active {
+        background-color: var(--os-hovered-menu-item-color);
+        color: var(--os-button-active-text-color);
+      }
+    }
+  }
+}

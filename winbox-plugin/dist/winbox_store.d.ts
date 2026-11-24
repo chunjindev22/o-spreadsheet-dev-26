@@ -1,0 +1,52 @@
+import { Command, stores } from "@odoo/o-spreadsheet";
+import { WinBoxManagedWindow, WinBoxPluginOptions, WinBoxSourceCell, WinBoxWindowOptions } from "./types";
+interface RuntimeConfig {
+    interceptWebLinks: boolean;
+    reuseWindowByUrl: boolean;
+    showCellIcon: "winbox" | "all" | "none";
+    defaultWidth: number | string;
+    defaultHeight: number | string;
+    constrainToSheet: boolean;
+}
+export declare function configureWinBoxPlugin(options?: WinBoxPluginOptions): void;
+export declare function getWinBoxPluginConfig(): Readonly<RuntimeConfig>;
+export declare class WinBoxStore extends stores.SpreadsheetStore {
+    mutators: readonly ["openWindow", "openFromUrl", "openLauncherDialog", "focusWindow", "closeWindow", "closeAll", "minimizeAll", "restoreAll", "tileWindows", "cascadeWindows", "togglePinWindow", "setInterceptWebLinks", "toggleInterceptWebLinks", "syncTheme"];
+    private state;
+    private instances;
+    private idCounter;
+    private cascadeStep;
+    private disposing;
+    constructor(get: ConstructorParameters<typeof stores.SpreadsheetStore>[0]);
+    get windows(): WinBoxManagedWindow[];
+    get activeWindowCount(): number;
+    get interceptWebLinks(): boolean;
+    get reuseWindowByUrl(): boolean;
+    get showCellIcon(): "winbox" | "all" | "none";
+    hasWindowForCell(sheetId: string, col: number, row: number): boolean;
+    protected handle(cmd: Command): void;
+    setInterceptWebLinks(enabled: boolean): void;
+    toggleInterceptWebLinks(): void;
+    syncTheme(): void;
+    openFromUrl(rawUrl: string, overrides?: Partial<WinBoxWindowOptions>, sourceCell?: WinBoxSourceCell): void;
+    openWindow(options: WinBoxWindowOptions): void;
+    openLauncherDialog(): void;
+    focusWindow(id: string): void;
+    closeWindow(id: string): void;
+    closeAll(): void;
+    minimizeAll(): void;
+    restoreAll(): void;
+    tileWindows(): void;
+    cascadeWindows(): void;
+    togglePinWindow(id: string): void;
+    private restoreAndFocusInstance;
+    private getDomElement;
+    private isolateHeaderControls;
+    private attachCustomControls;
+    private setControlTitle;
+    private isDarkMode;
+    private computeSplitRect;
+    private getWorkspaceBounds;
+    private disposeAllWindows;
+}
+export {};

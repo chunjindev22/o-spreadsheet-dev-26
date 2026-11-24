@@ -1,0 +1,21 @@
+.o-spreadsheet .o-spreadsheet-print {
+  .o-print-header {
+    background-color: light-dark(var(--os-gray-600), var(--os-gray-400));
+
+    button {
+      width: 100px;
+    }
+  }
+
+  /* The pages are in the iframe document, styled by PRINT_IFRAME_CSS */
+  .o-print-preview {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 100%;
+    border: 0;
+  }
+
+  .o-sidePanel {
+    width: 350px;
+  }
+}

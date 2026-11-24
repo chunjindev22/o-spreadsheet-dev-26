@@ -1,0 +1,14 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`NumberInput Can render a number input 1`] = `
+<div>
+  <div
+    class="container"
+  >
+    <input
+      class="o-input"
+      type="number"
+    />
+  </div>
+</div>
+`;

@@ -1,0 +1,203 @@
+import { CommandResult } from "../../src";
+import {
+  DATA_VALIDATION_CHIP_MARGIN,
+  DEFAULT_FONT_SIZE,
+  DEFAULT_STYLE,
+  PADDING_AUTORESIZE_HORIZONTAL,
+} from "../../src/constants";
+import { toCartesian } from "../../src/helpers/coordinates";
+import { fontSizeInPixels } from "../../src/helpers/text_helper";
+import { Model } from "../../src/model";
+import {
+  addDataValidation,
+  addEqualCf,
+  clearFormatting,
+  createSheet,
+  selectCell,
+  setCellContent,
+  setCellStyle,
+  setFormat,
+  setFormatting,
+  undo,
+} from "../test_helpers/commands_helpers";
+import { getCell, getCellContent, getStyle } from "../test_helpers/getters_helpers";
+
+describe("styles", () => {
+  test("update formatting with the same format as before", () => {
+    const model = new Model();
+    expect(setFormat(model, "A1", "#,##0.0")).toBeSuccessfullyDispatched();
+    expect(setFormat(model, "A1", "#,##0.0")).toBeCancelledBecause(CommandResult.NoChanges);
+    expect(setFormat(model, "A1:A2", "#,##0.0")).toBeSuccessfullyDispatched();
+    expect(setFormat(model, "A1:A2", "#,##0.0")).toBeCancelledBecause(CommandResult.NoChanges);
+  });
+
+  test("update style with the same style as before", () => {
+    const model = new Model();
+    expect(setFormatting(model, "A1", { bold: true })).toBeSuccessfullyDispatched();
+    expect(setFormatting(model, "A1", { bold: true })).toBeCancelledBecause(
+      CommandResult.NoChanges
+    );
+    expect(setFormatting(model, "A1:A2", { bold: true })).toBeSuccessfullyDispatched();
+    expect(setFormatting(model, "A1:A2", { bold: true })).toBeCancelledBecause(
+      CommandResult.NoChanges
+    );
+  });
+
+  test("can undo and redo a setStyle operation on an empty cell", () => {
+    const model = new Model();
+    setFormatting(model, "B1", { fillColor: "red" });
+
+    expect(getCellContent(model, "B1")).toBe("");
+    expect(getCell(model, "B1")!.style).toBeDefined();
+    undo(model);
+    expect(getCell(model, "B1")).toBeUndefined();
+  });
+
+  test("can undo and redo a setStyle operation on an non empty cell", () => {
+    const model = new Model();
+    setCellContent(model, "B1", "some content");
+    setFormatting(model, "B1", { fillColor: "red" });
+    expect(getCellContent(model, "B1")).toBe("some content");
+    expect(getCell(model, "B1")!.style).toBeDefined();
+    undo(model);
+    expect(getCellContent(model, "B1")).toBe("some content");
+    expect(getCell(model, "B1")!.style).not.toBeDefined();
+  });
+
+  test("can clear formatting (style)", () => {
+    const model = new Model();
+    setCellContent(model, "B1", "b1");
+    selectCell(model, "B1");
+    setFormatting(model, "B1", { fillColor: "red" });
+    expect(getCell(model, "B1")!.style).toBeDefined();
+    clearFormatting(model, "B1");
+    expect(getCellContent(model, "B1")).toBe("b1");
+    expect(getCell(model, "B1")!.style).not.toBeDefined();
+  });
+
+  test("default style values are not exported", () => {
+    const model = new Model();
+    setFormatting(model, "A1", DEFAULT_STYLE);
+    const data = model.exportData();
+    expect(data.sheets[0].styles.A1).toBeUndefined();
+    expect(data.styles).toEqual({});
+  });
+
+  test("textColor black(#000000) is exported as non default style", () => {
+    const model = new Model();
+    setFormatting(model, "A1", { textColor: "#000000" });
+    const data = model.exportData();
+    expect(data.sheets[0].styles.A1).toBe(1);
+    expect(data.styles).toEqual({ 1: { textColor: "#000000" } });
+  });
+
+  test("only non default style values are exported", () => {
+    const model = new Model();
+    setFormatting(model, "A1", {
+      bold: true,
+      italic: false,
+    });
+    const data = model.exportData();
+    expect(data.sheets[0].styles.A1).toBe(1);
+    expect(data.styles).toEqual({
+      1: { bold: true },
+    });
+  });
+
+  test("clearing format on a cell with no content actually remove it", () => {
+    const model = new Model();
+    setFormatting(model, "B1", { fillColor: "red" });
+    setFormat(model, "B1", "#,##0.0");
+    expect(getCell(model, "B1")!.style).toBeDefined();
+    expect(getCell(model, "B1")!.format).toBeDefined();
+    clearFormatting(model, "B1");
+    expect(getCell(model, "B1")).toBeUndefined();
+  });
+
+  test("clearing format operation can be undone", () => {
+    const model = new Model();
+    setCellContent(model, "B1", "b1");
+    setFormatting(model, "B1", { fillColor: "red" });
+    setFormat(model, "B1", "#,##0.0");
+    expect(getCell(model, "B1")!.style).toBeDefined();
+    expect(getCell(model, "B1")!.format).toBeDefined();
+    clearFormatting(model, "B1");
+    expect(getCell(model, "B1")!.style).not.toBeDefined();
+    undo(model);
+    expect(getCell(model, "B1")!.style).toBeDefined();
+    expect(getCell(model, "B1")!.format).toBeDefined();
+  });
+
+  test("clear formatting should remove format", () => {
+    const model = new Model();
+    setFormat(model, "A1", "#,##0.0");
+    clearFormatting(model, "A1");
+    expect(getCell(model, "A1")?.format).toBeUndefined();
+  });
+
+  test("Can set a format in another than the active one", () => {
+    const model = new Model();
+    createSheet(model, { sheetId: "42" });
+    setFormatting(model, "A1", { fillColor: "red" }, "42");
+    expect(getCell(model, "A1")).toBeUndefined();
+    expect(getCell(model, "A1", "42")!.style).toBeDefined();
+  });
+
+  test("getCellWidth use computed style", () => {
+    const model = new Model();
+    const sheetId = model.getters.getActiveSheetId();
+    setCellContent(model, "A1", "H");
+    setCellContent(model, "A2", "H");
+    const fontSize = 36;
+    addEqualCf(model, "A1", { fontSize }, "H");
+    const A1 = toCartesian("A1");
+    const A2 = toCartesian("A2");
+    expect(model.getters.getCellWidth({ sheetId, col: A1.col, row: A1.row })).toBe(
+      fontSizeInPixels(fontSize) + 2 * PADDING_AUTORESIZE_HORIZONTAL
+    );
+    expect(model.getters.getCellWidth({ sheetId, col: A2.col, row: A2.row })).toBe(
+      fontSizeInPixels(DEFAULT_FONT_SIZE) + 2 * PADDING_AUTORESIZE_HORIZONTAL
+    );
+  });
+
+  test("getCellWidth with chip", () => {
+    const model = new Model();
+    addDataValidation(model, "A1", "id", {
+      type: "isValueInList",
+      values: ["A"],
+      displayStyle: "chip",
+    });
+    const sheetId = model.getters.getActiveSheetId();
+    setCellContent(model, "A1", "A");
+    const A1 = { sheetId, col: 0, row: 0 };
+    const chipIcon = model.getters.getCellIcons(A1)[0];
+    expect(model.getters.getCellWidth(A1)).toBe(
+      fontSizeInPixels(DEFAULT_FONT_SIZE) +
+        2 * PADDING_AUTORESIZE_HORIZONTAL +
+        2 * DATA_VALIDATION_CHIP_MARGIN +
+        chipIcon.margin +
+        chipIcon.size
+    );
+  });
+
+  test("Style is not updated if not explicitely provided in commands", () => {
+    const model = new Model();
+    setCellContent(model, "A1", "hello");
+    setFormatting(model, "A1", { fillColor: "#fefefe" });
+    setFormatting(model, "A1", undefined);
+    expect(getStyle(model, "A1")).toEqual({ fillColor: "#fefefe" });
+
+    setFormatting(model, "A1", { fillColor: "#fefefe" });
+    setCellStyle(model, "A1", undefined);
+    expect(getStyle(model, "A1")).toEqual({ fillColor: "#fefefe" });
+  });
+
+  test("Style is overwritten through an UPDATE_CELL command", () => {
+    const model = new Model();
+    setCellContent(model, "A1", "hello");
+    setFormatting(model, "A1", { fillColor: "#fefefe", bold: true });
+
+    setCellStyle(model, "A1", { fillColor: "#123456" });
+    expect(getStyle(model, "A1")).toEqual({ fillColor: "#123456" });
+  });
+});

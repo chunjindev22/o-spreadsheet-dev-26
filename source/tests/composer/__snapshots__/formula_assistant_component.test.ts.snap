@@ -1,0 +1,119 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`formula assistant appearance simple snapshot with =FUNC1( 1`] = `
+<div
+  class="o-formula-assistant-container shadow"
+  tabindex="-1"
+>
+  <div
+    class="o-formula-assistant bg-white"
+  >
+    <div
+      class="o-formula-assistant-head d-flex flex-row justify-content-between"
+    >
+      <div>
+        <span>
+          FUNC1 ( 
+        </span>
+        <span
+          class="o-formula-assistant-focus"
+        >
+          f1ArgA
+        </span>
+        <span>
+          , 
+        </span>
+        <span>
+          f1ArgB
+        </span>
+        <span>
+           )
+        </span>
+        
+      </div>
+      <div
+        class="collapsor px-2 d-flex align-items-center rounded collapsed"
+      >
+        <span
+          class="collapsor-arrow d-inline-block"
+        >
+          <div
+            class="o-icon"
+          >
+            <svg
+              viewBox="0 0 224 256"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M201.4 342.6c12.5 12.5 32.8 12.5 45.3 0l160-160c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L224 274.7 86.6 137.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3l160 160z"
+                fill="currentColor"
+                transform="translate(0, 9) scale(0.5,0.5)"
+              />
+            </svg>
+          </div>
+        </span>
+      </div>
+    </div>
+    <div
+      class="os-collapse d-none"
+    >
+      <div
+        class="o-formula-assistant-core pb-3 m-3 border-bottom"
+      >
+        <div
+          class="o-formula-assistant-gray"
+        >
+          ABOUT
+        </div>
+        <div>
+          func1 def
+        </div>
+      </div>
+      <div
+        class="o-formula-assistant-arg p-3 pt-0 display-flex flex-column o-formula-assistant-gray"
+      >
+        <div
+          class="o-formula-assistant-focus"
+        >
+          
+          <span>
+            <span>
+              f1ArgA
+            </span>
+          </span>
+          
+          
+          
+        </div>
+        <div
+          class="o-formula-assistant-arg-description"
+        >
+          f1 ArgA def
+        </div>
+      </div>
+      <div
+        class="o-formula-assistant-arg p-3 pt-0 display-flex flex-column o-formula-assistant-gray"
+      >
+        <div>
+          
+          <span>
+            <span>
+              f1ArgB
+            </span>
+          </span>
+          
+          
+          
+        </div>
+        <div
+          class="o-formula-assistant-arg-description"
+        >
+          f1 ArgB def
+        </div>
+      </div>
+      
+    </div>
+    
+  </div>
+</div>
+`;

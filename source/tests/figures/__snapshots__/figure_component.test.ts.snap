@@ -1,0 +1,60 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`figures selected figure snapshot 1`] = `
+<div
+  class="o-figure-wrapper o-figure-selected os-theme-dependant"
+  style="left: 1px; top: 1px; width: 100px; height: 100px;"
+>
+  <div
+    class="o-figure w-100 h-100 overflow-hidden"
+    data-id="someuuid"
+    style="border-width: 1px;"
+    tabindex="0"
+  >
+    <div
+      class="o-fig-text"
+    >
+      coucou
+    </div>
+    
+    
+  </div>
+  <div
+    class="o-figure-selection-border position-absolute pe-none w-100 h-100"
+  />
+  
+  <div
+    class="o-fig-anchor o-top pe-auto"
+    style="top: -3px; right: calc(50% - 3px);"
+  />
+  <div
+    class="o-fig-anchor o-topRight pe-auto"
+    style="top: -3px; right: -3px;"
+  />
+  <div
+    class="o-fig-anchor o-right pe-auto"
+    style="bottom: calc(50% - 3px); right: -3px;"
+  />
+  <div
+    class="o-fig-anchor o-bottomRight pe-auto"
+    style="bottom: -3px; right: -3px;"
+  />
+  <div
+    class="o-fig-anchor o-bottom pe-auto"
+    style="bottom: -3px; right: calc(50% - 3px);"
+  />
+  <div
+    class="o-fig-anchor o-bottomLeft pe-auto"
+    style="bottom: -3px; left: -3px;"
+  />
+  <div
+    class="o-fig-anchor o-left pe-auto"
+    style="bottom: calc(50% - 3px); left: -3px;"
+  />
+  <div
+    class="o-fig-anchor o-topLeft pe-auto"
+    style="top: -3px; left: -3px;"
+  />
+  
+</div>
+`;

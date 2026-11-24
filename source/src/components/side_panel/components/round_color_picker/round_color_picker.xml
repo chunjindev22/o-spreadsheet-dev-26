@@ -1,0 +1,18 @@
+<templates>
+  <t t-name="o-spreadsheet.RoundColorPicker">
+    <div
+      class="o-round-color-picker-button rounded-circle border os-theme-dependant"
+      t-ref="this.colorPickerButtonRef"
+      t-on-click.stop="this.togglePicker"
+      t-att-title="this.props.title"
+      t-att-style="this.buttonStyle"
+    />
+    <ColorPicker
+      t-if="this.state.pickerOpened"
+      anchorRect="this.colorPickerAnchorRect"
+      onColorPicked.bind="this.onColorPicked"
+      currentColor="this.props.currentColor"
+      disableNoColor="this.props.disableNoColor"
+    />
+  </t>
+</templates>

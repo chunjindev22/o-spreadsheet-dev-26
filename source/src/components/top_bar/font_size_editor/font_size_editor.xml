@@ -1,0 +1,11 @@
+<templates>
+  <t t-name="o-spreadsheet-TopBarFontSizeEditor">
+    <FontSizeEditor
+      currentFontSize="this.currentFontSize"
+      onFontSizeChanged.bind="this.setFontSize"
+      class="this.class"
+      onToggle.bind="this.onToggle"
+      onFocusInput.bind="this.onFocusInput"
+    />
+  </t>
+</templates>

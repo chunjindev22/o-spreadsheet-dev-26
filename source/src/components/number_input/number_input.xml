@@ -1,0 +1,18 @@
+<templates>
+  <t t-name="o-spreadsheet-NumberInput">
+    <input
+      type="number"
+      t-ref="this.genericInputRef"
+      t-att-class="this.inputClass"
+      t-att-id="this.props.id"
+      t-att-placeholder="this.props.placeholder"
+      t-on-change="this.save"
+      t-on-blur="this.save"
+      t-on-pointerdown="this.onMouseDown"
+      t-on-pointerup="this.onMouseUp"
+      t-on-keydown="this.onKeyDown"
+      t-att-min="this.props.min"
+      t-att-max="this.props.max"
+    />
+  </t>
+</templates>

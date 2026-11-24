@@ -1,0 +1,33 @@
+<templates>
+  <t t-name="o-spreadsheet-ScorecardChartConfigPanel">
+    <div>
+      <Section class="'o-data-series'" title.translate="Key value">
+        <StandaloneComposer
+          placeholder.translate="Formula"
+          title.translate=""
+          composerContent="this.getKeyValue()"
+          defaultRangeSheetId="this.env.model.getters.getActiveSheetId()"
+          onConfirm.bind="this.onConfirmKeyValue"
+        />
+      </Section>
+      <Section class="'o-data-labels'" title.translate="Baseline configuration">
+        <div class="o-section-subtitle">Value</div>
+        <StandaloneComposer
+          placeholder.translate="Formula"
+          title.translate=""
+          composerContent="this.getBaseline()"
+          defaultRangeSheetId="this.env.model.getters.getActiveSheetId()"
+          onConfirm.bind="this.onConfirmBaseline"
+        />
+        <div class="o-section-subtitle">Format</div>
+        <Select
+          selectedValue="this.props.definition.baselineMode"
+          values="this.baselineModeOptions"
+          onChange.bind="this.updateBaselineMode"
+        />
+      </Section>
+
+      <ChartErrorSection t-if="this.errorMessages.length" messages="this.errorMessages"/>
+    </div>
+  </t>
+</templates>

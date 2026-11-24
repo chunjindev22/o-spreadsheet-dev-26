@@ -1,0 +1,5 @@
+.o-spreadsheet {
+  .o-locale-preview {
+    background-color: light-dark(var(--os-gray-100), var(--os-gray-300));
+  }
+}
