@@ -6,6 +6,143 @@ import { compatibility, stores as stores2 } from "@odoo/o-spreadsheet";
 import { proxy } from "@odoo/owl";
 import { stores } from "@odoo/o-spreadsheet";
 
+// src/pointer_guard.ts
+var SHEET_POINTER_ACTIVE_CLASS = "wb-sheet-pointer-active";
+var DRAG_CANCEL_THRESHOLD_PX = 12;
+var syntheticEvents = /* @__PURE__ */ new WeakSet();
+var installed = false;
+var isPointerDown = false;
+var downX = 0;
+var downY = 0;
+var pendingReleaseCleanup;
+function getPointerCoords(ev) {
+  const mouse = ev;
+  return {
+    clientX: typeof mouse.clientX === "number" ? mouse.clientX : 0,
+    clientY: typeof mouse.clientY === "number" ? mouse.clientY : 0
+  };
+}
+function setSheetPointerActive(active) {
+  if (typeof document === "undefined" || !document.body) {
+    return;
+  }
+  if (active) {
+    document.body.classList.add(SHEET_POINTER_ACTIVE_CLASS);
+  } else {
+    document.body.classList.remove(SHEET_POINTER_ACTIVE_CLASS);
+  }
+}
+function onWindowPointerDown(ev) {
+  if (syntheticEvents.has(ev)) {
+    return;
+  }
+  const mouse = ev;
+  if (typeof mouse.button === "number" && mouse.button > 0) {
+    return;
+  }
+  isPointerDown = true;
+  const coords = getPointerCoords(ev);
+  downX = coords.clientX;
+  downY = coords.clientY;
+  const target = ev.target;
+  const insideWinBox = Boolean(target?.closest?.(".winbox"));
+  if (!insideWinBox) {
+    setSheetPointerActive(true);
+  }
+}
+function onWindowPointerEnd(ev) {
+  if (syntheticEvents.has(ev)) {
+    return;
+  }
+  isPointerDown = false;
+  setSheetPointerActive(false);
+}
+function onWindowBlur() {
+  isPointerDown = false;
+  setSheetPointerActive(false);
+  if (pendingReleaseCleanup) {
+    pendingReleaseCleanup();
+    pendingReleaseCleanup = void 0;
+  }
+}
+function installPointerGuard() {
+  if (installed || typeof window === "undefined") {
+    return;
+  }
+  installed = true;
+  window.addEventListener("pointerdown", onWindowPointerDown, { capture: true });
+  window.addEventListener("pointerup", onWindowPointerEnd, { capture: true });
+  window.addEventListener("pointercancel", onWindowPointerEnd, { capture: true });
+  window.addEventListener("blur", onWindowBlur);
+}
+function uninstallPointerGuard() {
+  if (!installed || typeof window === "undefined") {
+    return;
+  }
+  installed = false;
+  isPointerDown = false;
+  setSheetPointerActive(false);
+  if (pendingReleaseCleanup) {
+    pendingReleaseCleanup();
+    pendingReleaseCleanup = void 0;
+  }
+  window.removeEventListener("pointerdown", onWindowPointerDown, { capture: true });
+  window.removeEventListener("pointerup", onWindowPointerEnd, { capture: true });
+  window.removeEventListener("pointercancel", onWindowPointerEnd, { capture: true });
+  window.removeEventListener("blur", onWindowBlur);
+}
+function cancelSpreadsheetPointerDrag() {
+  if (typeof window === "undefined") {
+    return;
+  }
+  const EventCtor = typeof PointerEvent !== "undefined" ? PointerEvent : typeof MouseEvent !== "undefined" ? MouseEvent : void 0;
+  if (!EventCtor) {
+    return;
+  }
+  const syntheticUp = new EventCtor("pointerup", {
+    bubbles: true,
+    cancelable: true
+  });
+  syntheticEvents.add(syntheticUp);
+  window.dispatchEvent(syntheticUp);
+}
+function runAfterPointerRelease(fn) {
+  cancelSpreadsheetPointerDrag();
+  if (pendingReleaseCleanup) {
+    pendingReleaseCleanup();
+    pendingReleaseCleanup = void 0;
+  }
+  if (!isPointerDown || typeof window === "undefined") {
+    fn();
+    return;
+  }
+  const cleanup = () => {
+    window.removeEventListener("pointerup", handleRelease, { capture: true });
+    window.removeEventListener("pointercancel", handleCancel, { capture: true });
+    pendingReleaseCleanup = void 0;
+  };
+  const handleRelease = (ev) => {
+    if (syntheticEvents.has(ev)) {
+      return;
+    }
+    cleanup();
+    const { clientX, clientY } = getPointerCoords(ev);
+    const distance = Math.hypot(clientX - downX, clientY - downY);
+    if (distance <= DRAG_CANCEL_THRESHOLD_PX) {
+      fn();
+    }
+  };
+  const handleCancel = (ev) => {
+    if (syntheticEvents.has(ev)) {
+      return;
+    }
+    cleanup();
+  };
+  pendingReleaseCleanup = cleanup;
+  window.addEventListener("pointerup", handleRelease, { capture: true });
+  window.addEventListener("pointercancel", handleCancel, { capture: true });
+}
+
 // src/url_scheme.ts
 var WINBOX_SCHEME_PREFIX = "winbox://open";
 function encodeParamValue(value) {
@@ -150,141 +287,334 @@ function formatWinBoxUrlRepresentation(rawUrl) {
   return `\u{1FA9F} ${parsed.title || "WinBox Window"}${sizeSuffix}`;
 }
 
-// src/pointer_guard.ts
-var SHEET_POINTER_ACTIVE_CLASS = "wb-sheet-pointer-active";
-var DRAG_CANCEL_THRESHOLD_PX = 12;
-var syntheticEvents = /* @__PURE__ */ new WeakSet();
-var installed = false;
-var isPointerDown = false;
-var downX = 0;
-var downY = 0;
-var pendingReleaseCleanup;
-function getPointerCoords(ev) {
-  const mouse = ev;
-  return {
-    clientX: typeof mouse.clientX === "number" ? mouse.clientX : 0,
-    clientY: typeof mouse.clientY === "number" ? mouse.clientY : 0
+// src/winbox_dom.ts
+function escapeHtml(text) {
+  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+function getWinBoxDomElement(instance) {
+  return instance.window || instance.dom;
+}
+function isolateHeaderControls(instance) {
+  const controlBar = getWinBoxDomElement(instance)?.querySelector?.(".wb-control");
+  if (!controlBar) {
+    return;
+  }
+  const stopControlDrag = (ev) => {
+    ev.stopPropagation();
+    if (ev.cancelable) {
+      ev.preventDefault();
+    }
   };
+  controlBar.addEventListener("mousedown", stopControlDrag);
+  controlBar.addEventListener("pointerdown", stopControlDrag);
+  controlBar.addEventListener("touchstart", stopControlDrag, { passive: false });
 }
-function setSheetPointerActive(active) {
-  if (typeof document === "undefined" || !document.body) {
-    return;
-  }
-  if (active) {
-    document.body.classList.add(SHEET_POINTER_ACTIVE_CLASS);
-  } else {
-    document.body.classList.remove(SHEET_POINTER_ACTIVE_CLASS);
-  }
-}
-function onWindowPointerDown(ev) {
-  if (syntheticEvents.has(ev)) {
-    return;
-  }
-  const mouse = ev;
-  if (typeof mouse.button === "number" && mouse.button > 0) {
-    return;
-  }
-  isPointerDown = true;
-  const coords = getPointerCoords(ev);
-  downX = coords.clientX;
-  downY = coords.clientY;
-  const target = ev.target;
-  const insideWinBox = Boolean(target?.closest?.(".winbox"));
-  if (!insideWinBox) {
-    setSheetPointerActive(true);
+function setControlTitle(instance, className, title) {
+  const el = getWinBoxDomElement(instance)?.querySelector?.(`.${className}`);
+  if (el) {
+    el.title = title;
   }
 }
-function onWindowPointerEnd(ev) {
-  if (syntheticEvents.has(ev)) {
-    return;
-  }
-  isPointerDown = false;
-  setSheetPointerActive(false);
-}
-function onWindowBlur() {
-  isPointerDown = false;
-  setSheetPointerActive(false);
-  if (pendingReleaseCleanup) {
-    pendingReleaseCleanup();
-    pendingReleaseCleanup = void 0;
-  }
-}
-function installPointerGuard() {
-  if (installed || typeof window === "undefined") {
-    return;
-  }
-  installed = true;
-  window.addEventListener("pointerdown", onWindowPointerDown, { capture: true });
-  window.addEventListener("pointerup", onWindowPointerEnd, { capture: true });
-  window.addEventListener("pointercancel", onWindowPointerEnd, { capture: true });
-  window.addEventListener("blur", onWindowBlur);
-}
-function uninstallPointerGuard() {
-  if (!installed || typeof window === "undefined") {
-    return;
-  }
-  installed = false;
-  isPointerDown = false;
-  setSheetPointerActive(false);
-  if (pendingReleaseCleanup) {
-    pendingReleaseCleanup();
-    pendingReleaseCleanup = void 0;
-  }
-  window.removeEventListener("pointerdown", onWindowPointerDown, { capture: true });
-  window.removeEventListener("pointerup", onWindowPointerEnd, { capture: true });
-  window.removeEventListener("pointercancel", onWindowPointerEnd, { capture: true });
-  window.removeEventListener("blur", onWindowBlur);
-}
-function cancelSpreadsheetPointerDrag() {
-  if (typeof window === "undefined") {
-    return;
-  }
-  const EventCtor = typeof PointerEvent !== "undefined" ? PointerEvent : typeof MouseEvent !== "undefined" ? MouseEvent : void 0;
-  if (!EventCtor) {
-    return;
-  }
-  const syntheticUp = new EventCtor("pointerup", {
-    bubbles: true,
-    cancelable: true
+function addHeaderControl(instance, className, title, onClick) {
+  instance.addControl({
+    index: 0,
+    class: className,
+    click: (event) => {
+      event.stopPropagation();
+      event.preventDefault();
+      onClick();
+    }
   });
-  syntheticEvents.add(syntheticUp);
-  window.dispatchEvent(syntheticUp);
+  setControlTitle(instance, className, title);
 }
-function runAfterPointerRelease(fn) {
-  cancelSpreadsheetPointerDrag();
-  if (pendingReleaseCleanup) {
-    pendingReleaseCleanup();
-    pendingReleaseCleanup = void 0;
-  }
-  if (!isPointerDown || typeof window === "undefined") {
-    fn();
+function attachWinBoxControls(instance, managed, callbacks) {
+  isolateHeaderControls(instance);
+  if (typeof instance.addControl !== "function") {
     return;
   }
-  const cleanup = () => {
-    window.removeEventListener("pointerup", handleRelease, { capture: true });
-    window.removeEventListener("pointercancel", handleCancel, { capture: true });
-    pendingReleaseCleanup = void 0;
-  };
-  const handleRelease = (ev) => {
-    if (syntheticEvents.has(ev)) {
+  if (managed.sourceCell) {
+    addHeaderControl(instance, "wb-ctrl-locate", "Jump to source cell", () => {
+      if (managed.sourceCell) {
+        callbacks.onLocateCell(managed.sourceCell);
+      }
+    });
+  }
+  addHeaderControl(instance, "wb-ctrl-pin", "Pin window on top", () => {
+    callbacks.onTogglePin(managed.id);
+  });
+  if (managed.url) {
+    addHeaderControl(instance, "wb-ctrl-external", "Open in browser tab", () => {
+      if (managed.url) {
+        window.open(managed.url, "_blank", "noopener,noreferrer");
+      }
+    });
+    addHeaderControl(instance, "wb-ctrl-reload", "Reload", () => {
+      if (managed.url) {
+        instance.setUrl(managed.url);
+      }
+    });
+  }
+}
+function buildLauncherHtml(formId, initialUrl) {
+  return `
+    <form id="${formId}" class="wb-os-launcher">
+      <label class="wb-os-field">
+        <span>URL or HTML</span>
+        <input name="target" type="text" required value="${escapeHtml(initialUrl)}" placeholder="https://example.com or <h1>Hello</h1>" />
+      </label>
+      <label class="wb-os-field">
+        <span>Window Title</span>
+        <input name="title" type="text" placeholder="Optional title" />
+      </label>
+      <div class="wb-os-row">
+        <label class="wb-os-field">
+          <span>Width</span>
+          <input name="width" type="text" value="840" />
+        </label>
+        <label class="wb-os-field">
+          <span>Height</span>
+          <input name="height" type="text" value="560" />
+        </label>
+        <label class="wb-os-field">
+          <span>Placement</span>
+          <select name="split">
+            <option value="">Floating</option>
+            <option value="right">Split Right</option>
+            <option value="left">Split Left</option>
+            <option value="top">Split Top</option>
+            <option value="bottom">Split Bottom</option>
+          </select>
+        </label>
+      </div>
+      <div class="wb-os-actions">
+        <button type="submit" class="wb-os-btn wb-os-btn-primary">Open Window</button>
+      </div>
+    </form>
+  `;
+}
+function openWinBoxLauncherDialog(params) {
+  const { WinBox, bounds, initialUrl, isDarkMode, onSubmit } = params;
+  const formId = `wb-launcher-${Date.now()}`;
+  const width = Math.min(480, bounds.width);
+  const height = Math.min(310, bounds.height);
+  const launcher = new WinBox({
+    title: "Open in WinBox",
+    html: buildLauncherHtml(formId, initialUrl),
+    width,
+    height,
+    x: bounds.left + Math.max(0, Math.round((bounds.width - width) / 2)),
+    y: bounds.top + Math.max(0, Math.round((bounds.height - height) / 2)),
+    top: bounds.top,
+    right: bounds.right,
+    bottom: bounds.bottom,
+    left: bounds.left,
+    modal: true,
+    class: [
+      "wb-os-window",
+      "wb-os-launcher-window",
+      isDarkMode ? "wb-os-dark" : "wb-os-light"
+    ]
+  });
+  isolateHeaderControls(launcher);
+  const form = launcher.body?.querySelector?.(`#${formId}`);
+  if (!form) {
+    return;
+  }
+  form.addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const data = new FormData(form);
+    const rawTarget = String(data.get("target") || "").trim();
+    const title = String(data.get("title") || "").trim() || void 0;
+    const rawWidth = String(data.get("width") || "").trim() || void 0;
+    const rawHeight = String(data.get("height") || "").trim() || void 0;
+    const rawSplit = String(data.get("split") || "").trim();
+    launcher.close();
+    if (!rawTarget) {
       return;
     }
-    cleanup();
-    const { clientX, clientY } = getPointerCoords(ev);
-    const distance = Math.hypot(clientX - downX, clientY - downY);
-    if (distance <= DRAG_CANCEL_THRESHOLD_PX) {
-      fn();
+    const isHtml = rawTarget.startsWith("<");
+    onSubmit({
+      url: isHtml ? void 0 : withHttps(rawTarget),
+      html: isHtml ? rawTarget : void 0,
+      title,
+      width: rawWidth,
+      height: rawHeight,
+      split: rawSplit || void 0
+    });
+  });
+}
+
+// src/winbox_layout.ts
+function resolveDimension(value, total, fallback) {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return Math.max(160, Math.min(value, total));
+  }
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (trimmed.endsWith("%")) {
+      const pct = parseFloat(trimmed.slice(0, -1));
+      if (Number.isFinite(pct)) {
+        return Math.max(160, Math.round(total * pct / 100));
+      }
     }
-  };
-  const handleCancel = (ev) => {
-    if (syntheticEvents.has(ev)) {
-      return;
+    const parsed = parseFloat(trimmed);
+    if (Number.isFinite(parsed)) {
+      return Math.max(160, Math.min(parsed, total));
     }
-    cleanup();
+  }
+  return Math.max(160, Math.min(fallback, total));
+}
+function getWorkspaceBounds(constrainToSheet) {
+  const viewportW = typeof window !== "undefined" && window.innerWidth > 0 ? window.innerWidth : 1280;
+  const viewportH = typeof window !== "undefined" && window.innerHeight > 0 ? window.innerHeight : 720;
+  const fallback = {
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    width: viewportW,
+    height: viewportH
   };
-  pendingReleaseCleanup = cleanup;
-  window.addEventListener("pointerup", handleRelease, { capture: true });
-  window.addEventListener("pointercancel", handleCancel, { capture: true });
+  if (!constrainToSheet || typeof document === "undefined") {
+    return fallback;
+  }
+  const rootEl = document.querySelector(".o-spreadsheet");
+  if (!rootEl) {
+    return fallback;
+  }
+  const rootRect = rootEl.getBoundingClientRect();
+  if (!rootRect.width || !rootRect.height) {
+    return fallback;
+  }
+  const topBarRect = rootEl.querySelector(".o-spreadsheet-topbar-wrapper")?.getBoundingClientRect();
+  const bottomBarRect = rootEl.querySelector(".o-spreadsheet-bottombar-wrapper")?.getBoundingClientRect();
+  const top = Math.max(0, Math.round(topBarRect ? topBarRect.bottom : rootRect.top));
+  const bottomEdge = Math.min(
+    viewportH,
+    Math.round(bottomBarRect && bottomBarRect.height > 0 ? bottomBarRect.top : rootRect.bottom)
+  );
+  const left = Math.max(0, Math.round(rootRect.left));
+  const rightEdge = Math.min(viewportW, Math.round(rootRect.right));
+  return {
+    top,
+    left,
+    right: Math.max(0, viewportW - rightEdge),
+    bottom: Math.max(0, viewportH - bottomEdge),
+    width: Math.max(320, rightEdge - left),
+    height: Math.max(240, bottomEdge - top)
+  };
+}
+function computeSplitRect(split, bounds) {
+  const halfW = Math.max(200, Math.floor(bounds.width / 2));
+  const halfH = Math.max(160, Math.floor(bounds.height / 2));
+  switch (split) {
+    case "right":
+      return {
+        x: bounds.left + bounds.width - halfW,
+        y: bounds.top,
+        width: halfW,
+        height: bounds.height
+      };
+    case "left":
+      return {
+        x: bounds.left,
+        y: bounds.top,
+        width: halfW,
+        height: bounds.height
+      };
+    case "top":
+      return {
+        x: bounds.left,
+        y: bounds.top,
+        width: bounds.width,
+        height: halfH
+      };
+    case "bottom":
+      return {
+        x: bounds.left,
+        y: bounds.top + bounds.height - halfH,
+        width: bounds.width,
+        height: halfH
+      };
+  }
+}
+function computeInitialWindowRect(options, bounds, defaultWidth, defaultHeight, cascadeStep) {
+  if (options.split) {
+    return {
+      rect: computeSplitRect(options.split, bounds),
+      usedCascade: false
+    };
+  }
+  const defaultW = resolveDimension(defaultWidth, bounds.width, 820);
+  const defaultH = resolveDimension(defaultHeight, bounds.height, 540);
+  const width = resolveDimension(options.width, bounds.width, defaultW);
+  const height = resolveDimension(options.height, bounds.height, defaultH);
+  if (options.modal) {
+    return {
+      rect: {
+        x: Math.max(bounds.left, bounds.left + Math.round((bounds.width - width) / 2)),
+        y: Math.max(bounds.top, bounds.top + Math.round((bounds.height - height) / 2)),
+        width,
+        height
+      },
+      usedCascade: false
+    };
+  }
+  const step = cascadeStep % 6;
+  const offsetX = 24 + step * 28;
+  const offsetY = 20 + step * 28;
+  const maxLeft = Math.max(bounds.left, bounds.left + bounds.width - width);
+  const maxTop = Math.max(bounds.top, bounds.top + bounds.height - height);
+  return {
+    rect: {
+      x: options.x !== void 0 ? resolveDimension(options.x, bounds.width, bounds.left + offsetX) : Math.min(bounds.left + offsetX, maxLeft),
+      y: options.y !== void 0 ? resolveDimension(options.y, bounds.height, bounds.top + offsetY) : Math.min(bounds.top + offsetY, maxTop),
+      width,
+      height
+    },
+    usedCascade: true
+  };
+}
+function computeTileRects(count, bounds) {
+  if (count <= 0) {
+    return [];
+  }
+  const cols = Math.ceil(Math.sqrt(count));
+  const rows = Math.ceil(count / cols);
+  const cellW = Math.max(160, Math.floor(bounds.width / cols));
+  const cellH = Math.max(140, Math.floor(bounds.height / rows));
+  const rects = [];
+  for (let idx = 0; idx < count; idx++) {
+    const col = idx % cols;
+    const row = Math.floor(idx / cols);
+    rects.push({
+      x: bounds.left + col * cellW,
+      y: bounds.top + row * cellH,
+      width: col === cols - 1 ? bounds.width - col * cellW : cellW,
+      height: row === rows - 1 ? bounds.height - row * cellH : cellH
+    });
+  }
+  return rects;
+}
+function computeCascadeRects(count, bounds, defaultWidth, defaultHeight) {
+  if (count <= 0) {
+    return [];
+  }
+  const width = resolveDimension(defaultWidth, bounds.width, 820);
+  const height = resolveDimension(defaultHeight, bounds.height, 540);
+  const maxLeft = Math.max(bounds.left, bounds.left + bounds.width - width);
+  const maxTop = Math.max(bounds.top, bounds.top + bounds.height - height);
+  const rects = [];
+  for (let idx = 0; idx < count; idx++) {
+    const step = idx % 6;
+    rects.push({
+      x: Math.min(bounds.left + 24 + step * 28, maxLeft),
+      y: Math.min(bounds.top + 20 + step * 28, maxTop),
+      width,
+      height
+    });
+  }
+  return rects;
 }
 
 // src/winbox_loader.ts
@@ -332,28 +662,6 @@ function configureWinBoxPlugin(options = {}) {
 }
 function getWinBoxPluginConfig() {
   return runtimeConfig;
-}
-function escapeHtml(text) {
-  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-}
-function resolveDimension(value, total, fallback) {
-  if (typeof value === "number" && Number.isFinite(value)) {
-    return Math.max(160, Math.min(value, total));
-  }
-  if (typeof value === "string") {
-    const trimmed = value.trim();
-    if (trimmed.endsWith("%")) {
-      const pct = parseFloat(trimmed.slice(0, -1));
-      if (Number.isFinite(pct)) {
-        return Math.max(160, Math.round(total * pct / 100));
-      }
-    }
-    const parsed = parseFloat(trimmed);
-    if (Number.isFinite(parsed)) {
-      return Math.max(160, Math.min(parsed, total));
-    }
-  }
-  return Math.max(160, Math.min(fallback, total));
 }
 var WinBoxStore = class extends stores.SpreadsheetStore {
   mutators = [
@@ -446,62 +754,23 @@ var WinBoxStore = class extends stores.SpreadsheetStore {
     const normalizedUrl = options.url ? withHttps(options.url) : void 0;
     const shouldReuse = options.reuse ?? this.state.reuseWindowByUrl;
     if (shouldReuse && normalizedUrl && !options.html) {
-      const existing = this.state.windows.find(
-        (w) => w.url === normalizedUrl && !w.isHtml && Boolean(w.modal) === Boolean(options.modal)
-      );
-      if (existing) {
-        const instance2 = this.instances.get(existing.id);
-        if (instance2) {
-          if (options.title) {
-            existing.title = options.title;
-            instance2.setTitle(options.title);
-          }
-          if (options.sourceCell) {
-            existing.sourceCell = options.sourceCell;
-          }
-          if (options.split) {
-            const bounds2 = this.getWorkspaceBounds();
-            const rect = this.computeSplitRect(options.split, bounds2);
-            instance2.resize(rect.width, rect.height).move(rect.x, rect.y);
-          } else if (options.width !== void 0 || options.height !== void 0) {
-            const bounds2 = this.getWorkspaceBounds();
-            const newW = options.width !== void 0 ? resolveDimension(options.width, bounds2.width, instance2.width) : instance2.width;
-            const newH = options.height !== void 0 ? resolveDimension(options.height, bounds2.height, instance2.height) : instance2.height;
-            instance2.resize(newW, newH);
-          }
-          this.restoreAndFocusInstance(existing, instance2);
-          return;
-        }
+      if (this.tryReuseExistingWindow(normalizedUrl, options)) {
+        return;
       }
     }
     const WinBox = resolveWinBoxConstructor();
-    const bounds = this.getWorkspaceBounds();
+    const bounds = getWorkspaceBounds(runtimeConfig.constrainToSheet);
     const id = options.id || `wb-sheet-${++this.idCounter}`;
     const title = options.title || normalizedUrl || (options.html ? "HTML View" : "WinBox Window");
-    const defaultW = resolveDimension(runtimeConfig.defaultWidth, bounds.width, 820);
-    const defaultH = resolveDimension(runtimeConfig.defaultHeight, bounds.height, 540);
-    let width = resolveDimension(options.width, bounds.width, defaultW);
-    let height = resolveDimension(options.height, bounds.height, defaultH);
-    let x;
-    let y;
-    if (options.split) {
-      const splitRect = this.computeSplitRect(options.split, bounds);
-      x = splitRect.x;
-      y = splitRect.y;
-      width = splitRect.width;
-      height = splitRect.height;
-    } else if (options.modal) {
-      x = Math.max(bounds.left, bounds.left + Math.round((bounds.width - width) / 2));
-      y = Math.max(bounds.top, bounds.top + Math.round((bounds.height - height) / 2));
-    } else {
-      const step = this.cascadeStep % 6;
+    const { rect, usedCascade } = computeInitialWindowRect(
+      options,
+      bounds,
+      runtimeConfig.defaultWidth,
+      runtimeConfig.defaultHeight,
+      this.cascadeStep
+    );
+    if (usedCascade) {
       this.cascadeStep++;
-      const offsetX = 24 + step * 28;
-      const offsetY = 20 + step * 28;
-      const maxLeft = Math.max(bounds.left, bounds.left + bounds.width - width);
-      const maxTop = Math.max(bounds.top, bounds.top + bounds.height - height);
-      x = options.x !== void 0 ? resolveDimension(options.x, bounds.width, bounds.left + offsetX) : Math.min(bounds.left + offsetX, maxLeft);
-      y = options.y !== void 0 ? resolveDimension(options.y, bounds.height, bounds.top + offsetY) : Math.min(bounds.top + offsetY, maxTop);
     }
     const managed = {
       id,
@@ -516,10 +785,7 @@ var WinBoxStore = class extends stores.SpreadsheetStore {
       sourceCell: options.sourceCell,
       createdAt: Date.now()
     };
-    const classes = [
-      "wb-os-window",
-      this.isDarkMode() ? "wb-os-dark" : "wb-os-light"
-    ];
+    const classes = ["wb-os-window", this.isDarkMode() ? "wb-os-dark" : "wb-os-light"];
     if (options.className) {
       classes.push(options.className);
     }
@@ -528,10 +794,10 @@ var WinBoxStore = class extends stores.SpreadsheetStore {
       title,
       url: normalizedUrl,
       html: normalizedUrl ? void 0 : options.html,
-      width,
-      height,
-      x,
-      y,
+      width: rect.width,
+      height: rect.height,
+      x: rect.x,
+      y: rect.y,
       top: bounds.top,
       right: bounds.right,
       bottom: bounds.bottom,
@@ -541,56 +807,15 @@ var WinBoxStore = class extends stores.SpreadsheetStore {
       modal: options.modal,
       background: options.background,
       class: classes,
-      onfocus: () => {
-        const target = this.state.windows.find((w) => w.id === id);
-        if (target) {
-          target.minimized = false;
-        }
-      },
-      onminimize: () => {
-        const target = this.state.windows.find((w) => w.id === id);
-        if (target) {
-          target.minimized = true;
-          target.maximized = false;
-        }
-      },
-      onmaximize: () => {
-        const target = this.state.windows.find((w) => w.id === id);
-        if (target) {
-          target.maximized = true;
-          target.minimized = false;
-        }
-      },
-      onfullscreen: () => {
-        const target = this.state.windows.find((w) => w.id === id);
-        if (target) {
-          target.fullscreen = true;
-          target.minimized = false;
-        }
-      },
-      onclose: () => {
-        this.instances.delete(id);
-        if (!this.disposing) {
-          const index = this.state.windows.findIndex((w) => w.id === id);
-          if (index !== -1) {
-            this.state.windows.splice(index, 1);
-          }
-        }
-        return false;
-      }
-    };
-    constructorOptions.onrestore = () => {
-      const target = this.state.windows.find((w) => w.id === id);
-      if (target) {
-        target.minimized = false;
-        target.maximized = false;
-        target.fullscreen = false;
-      }
+      ...this.createLifecycleHooks(id)
     };
     const instance = new WinBox(constructorOptions);
     this.instances.set(id, instance);
     this.state.windows.push(managed);
-    this.attachCustomControls(instance, managed);
+    attachWinBoxControls(instance, managed, {
+      onLocateCell: (cell) => this.locateSourceCell(cell),
+      onTogglePin: (windowId) => this.togglePinWindow(windowId)
+    });
     if (options.fullscreen) {
       instance.fullscreen(true);
     }
@@ -600,93 +825,16 @@ var WinBoxStore = class extends stores.SpreadsheetStore {
     const activeCell = this.getters.getActivePosition();
     const cellLink = this.getters.getEvaluatedCell(activeCell).link;
     const initialUrl = cellLink && isHttpUrl(cellLink.url) ? cellLink.url : "https://nextapps-de.github.io/winbox/";
-    const formId = `wb-launcher-${Date.now()}`;
-    const html = `
-      <form id="${formId}" class="wb-os-launcher">
-        <label class="wb-os-field">
-          <span>URL or HTML</span>
-          <input name="target" type="text" required value="${escapeHtml(initialUrl)}" placeholder="https://example.com or <h1>Hello</h1>" />
-        </label>
-        <label class="wb-os-field">
-          <span>Window Title</span>
-          <input name="title" type="text" placeholder="Optional title" />
-        </label>
-        <div class="wb-os-row">
-          <label class="wb-os-field">
-            <span>Width</span>
-            <input name="width" type="text" value="840" />
-          </label>
-          <label class="wb-os-field">
-            <span>Height</span>
-            <input name="height" type="text" value="560" />
-          </label>
-          <label class="wb-os-field">
-            <span>Placement</span>
-            <select name="split">
-              <option value="">Floating</option>
-              <option value="right">Split Right</option>
-              <option value="left">Split Left</option>
-              <option value="top">Split Top</option>
-              <option value="bottom">Split Bottom</option>
-            </select>
-          </label>
-        </div>
-        <div class="wb-os-actions">
-          <button type="submit" class="wb-os-btn wb-os-btn-primary">Open Window</button>
-        </div>
-      </form>
-    `;
-    const WinBox = resolveWinBoxConstructor();
-    const bounds = this.getWorkspaceBounds();
-    const width = Math.min(480, bounds.width);
-    const height = Math.min(310, bounds.height);
-    const launcher = new WinBox({
-      title: "Open in WinBox",
-      html,
-      width,
-      height,
-      x: bounds.left + Math.max(0, Math.round((bounds.width - width) / 2)),
-      y: bounds.top + Math.max(0, Math.round((bounds.height - height) / 2)),
-      top: bounds.top,
-      right: bounds.right,
-      bottom: bounds.bottom,
-      left: bounds.left,
-      modal: true,
-      class: [
-        "wb-os-window",
-        "wb-os-launcher-window",
-        this.isDarkMode() ? "wb-os-dark" : "wb-os-light"
-      ]
+    openWinBoxLauncherDialog({
+      WinBox: resolveWinBoxConstructor(),
+      bounds: getWorkspaceBounds(runtimeConfig.constrainToSheet),
+      initialUrl,
+      isDarkMode: this.isDarkMode(),
+      onSubmit: (windowOptions) => this.openWindow(windowOptions)
     });
-    this.isolateHeaderControls(launcher);
-    const form = launcher.body?.querySelector?.(`#${formId}`);
-    if (form) {
-      form.addEventListener("submit", (ev) => {
-        ev.preventDefault();
-        const data = new FormData(form);
-        const rawTarget = String(data.get("target") || "").trim();
-        const title = String(data.get("title") || "").trim() || void 0;
-        const rawWidth = String(data.get("width") || "").trim() || void 0;
-        const rawHeight = String(data.get("height") || "").trim() || void 0;
-        const rawSplit = String(data.get("split") || "").trim();
-        launcher.close();
-        if (!rawTarget) {
-          return;
-        }
-        const isHtml = rawTarget.startsWith("<");
-        this.openWindow({
-          url: isHtml ? void 0 : withHttps(rawTarget),
-          html: isHtml ? rawTarget : void 0,
-          title,
-          width: rawWidth,
-          height: rawHeight,
-          split: rawSplit || void 0
-        });
-      });
-    }
   }
   focusWindow(id) {
-    const managed = this.state.windows.find((w) => w.id === id);
+    const managed = this.findManagedWindow(id);
     const instance = this.instances.get(id);
     if (!managed || !instance) {
       return;
@@ -739,56 +887,50 @@ var WinBoxStore = class extends stores.SpreadsheetStore {
     if (openWindows.length === 0) {
       return;
     }
-    const bounds = this.getWorkspaceBounds();
-    const cols = Math.ceil(Math.sqrt(openWindows.length));
-    const rows = Math.ceil(openWindows.length / cols);
-    const cellW = Math.max(160, Math.floor(bounds.width / cols));
-    const cellH = Math.max(140, Math.floor(bounds.height / rows));
+    const bounds = getWorkspaceBounds(runtimeConfig.constrainToSheet);
+    const rects = computeTileRects(openWindows.length, bounds);
     openWindows.forEach((managed, idx) => {
       const instance = this.instances.get(managed.id);
-      if (!instance) {
+      const rect = rects[idx];
+      if (!instance || !rect) {
         return;
       }
       if (instance.min || instance.max) {
         instance.minimize(false);
       }
-      const col = idx % cols;
-      const row = Math.floor(idx / cols);
-      const x = bounds.left + col * cellW;
-      const y = bounds.top + row * cellH;
-      const w = col === cols - 1 ? bounds.width - col * cellW : cellW;
-      const h = row === rows - 1 ? bounds.height - row * cellH : cellH;
-      instance.resize(w, h).move(x, y);
+      instance.resize(rect.width, rect.height).move(rect.x, rect.y);
       managed.minimized = false;
       managed.maximized = false;
     });
   }
   cascadeWindows() {
-    const openWindows = this.state.windows.filter((w2) => this.instances.has(w2.id));
+    const openWindows = this.state.windows.filter((w) => this.instances.has(w.id));
     if (openWindows.length === 0) {
       return;
     }
-    const bounds = this.getWorkspaceBounds();
-    const w = resolveDimension(runtimeConfig.defaultWidth, bounds.width, 820);
-    const h = resolveDimension(runtimeConfig.defaultHeight, bounds.height, 540);
+    const bounds = getWorkspaceBounds(runtimeConfig.constrainToSheet);
+    const rects = computeCascadeRects(
+      openWindows.length,
+      bounds,
+      runtimeConfig.defaultWidth,
+      runtimeConfig.defaultHeight
+    );
     openWindows.forEach((managed, idx) => {
       const instance = this.instances.get(managed.id);
-      if (!instance) {
+      const rect = rects[idx];
+      if (!instance || !rect) {
         return;
       }
       if (instance.min || instance.max) {
         instance.minimize(false);
       }
-      const step = idx % 6;
-      const x = Math.min(bounds.left + 24 + step * 28, Math.max(bounds.left, bounds.left + bounds.width - w));
-      const y = Math.min(bounds.top + 20 + step * 28, Math.max(bounds.top, bounds.top + bounds.height - h));
-      instance.resize(w, h).move(x, y).focus();
+      instance.resize(rect.width, rect.height).move(rect.x, rect.y).focus();
       managed.minimized = false;
       managed.maximized = false;
     });
   }
   togglePinWindow(id) {
-    const managed = this.state.windows.find((w) => w.id === id);
+    const managed = this.findManagedWindow(id);
     const instance = this.instances.get(id);
     if (!managed || !instance) {
       return;
@@ -800,6 +942,99 @@ var WinBoxStore = class extends stores.SpreadsheetStore {
       instance.removeClass("wb-os-pinned");
     }
   }
+  findManagedWindow(id) {
+    return this.state.windows.find((w) => w.id === id);
+  }
+  tryReuseExistingWindow(normalizedUrl, options) {
+    const existing = this.state.windows.find(
+      (w) => w.url === normalizedUrl && !w.isHtml && Boolean(w.modal) === Boolean(options.modal)
+    );
+    if (!existing) {
+      return false;
+    }
+    const instance = this.instances.get(existing.id);
+    if (!instance) {
+      return false;
+    }
+    if (options.title) {
+      existing.title = options.title;
+      instance.setTitle(options.title);
+    }
+    if (options.sourceCell) {
+      existing.sourceCell = options.sourceCell;
+    }
+    if (options.split) {
+      const bounds = getWorkspaceBounds(runtimeConfig.constrainToSheet);
+      const rect = computeSplitRect(options.split, bounds);
+      instance.resize(rect.width, rect.height).move(rect.x, rect.y);
+    } else if (options.width !== void 0 || options.height !== void 0) {
+      const bounds = getWorkspaceBounds(runtimeConfig.constrainToSheet);
+      const newW = options.width !== void 0 ? resolveDimension(options.width, bounds.width, instance.width) : instance.width;
+      const newH = options.height !== void 0 ? resolveDimension(options.height, bounds.height, instance.height) : instance.height;
+      instance.resize(newW, newH);
+    }
+    this.restoreAndFocusInstance(existing, instance);
+    return true;
+  }
+  createLifecycleHooks(id) {
+    return {
+      onfocus: () => {
+        const target = this.findManagedWindow(id);
+        if (target) {
+          target.minimized = false;
+        }
+      },
+      onminimize: () => {
+        const target = this.findManagedWindow(id);
+        if (target) {
+          target.minimized = true;
+          target.maximized = false;
+        }
+      },
+      onmaximize: () => {
+        const target = this.findManagedWindow(id);
+        if (target) {
+          target.maximized = true;
+          target.minimized = false;
+        }
+      },
+      onfullscreen: () => {
+        const target = this.findManagedWindow(id);
+        if (target) {
+          target.fullscreen = true;
+          target.minimized = false;
+        }
+      },
+      onrestore: () => {
+        const target = this.findManagedWindow(id);
+        if (target) {
+          target.minimized = false;
+          target.maximized = false;
+          target.fullscreen = false;
+        }
+      },
+      onclose: () => {
+        this.instances.delete(id);
+        if (!this.disposing) {
+          const index = this.state.windows.findIndex((w) => w.id === id);
+          if (index !== -1) {
+            this.state.windows.splice(index, 1);
+          }
+        }
+        return false;
+      }
+    };
+  }
+  locateSourceCell(cell) {
+    const activeSheetId = this.getters.getActiveSheetId();
+    if (cell.sheetId && cell.sheetId !== activeSheetId) {
+      this.model.dispatch("ACTIVATE_SHEET", {
+        sheetIdFrom: activeSheetId,
+        sheetIdTo: cell.sheetId
+      });
+    }
+    this.model.selection.selectCell(cell.col, cell.row);
+  }
   restoreAndFocusInstance(managed, instance) {
     if (instance.min || instance.max) {
       instance.minimize(false);
@@ -808,188 +1043,12 @@ var WinBoxStore = class extends stores.SpreadsheetStore {
     instance.focus();
     managed.minimized = false;
   }
-  getDomElement(instance) {
-    return instance.window || instance.dom;
-  }
-  isolateHeaderControls(instance) {
-    const controlBar = this.getDomElement(instance)?.querySelector?.(".wb-control");
-    if (!controlBar) {
-      return;
-    }
-    const stopControlDrag = (ev) => {
-      ev.stopPropagation();
-      if (ev.cancelable) {
-        ev.preventDefault();
-      }
-    };
-    controlBar.addEventListener("mousedown", stopControlDrag);
-    controlBar.addEventListener("pointerdown", stopControlDrag);
-    controlBar.addEventListener("touchstart", stopControlDrag, { passive: false });
-  }
-  attachCustomControls(instance, managed) {
-    this.isolateHeaderControls(instance);
-    if (typeof instance.addControl !== "function") {
-      return;
-    }
-    if (managed.sourceCell) {
-      instance.addControl({
-        index: 0,
-        class: "wb-ctrl-locate",
-        click: (event) => {
-          event.stopPropagation();
-          event.preventDefault();
-          const cell = managed.sourceCell;
-          if (!cell) {
-            return;
-          }
-          const activeSheetId = this.getters.getActiveSheetId();
-          if (cell.sheetId && cell.sheetId !== activeSheetId) {
-            this.model.dispatch("ACTIVATE_SHEET", {
-              sheetIdFrom: activeSheetId,
-              sheetIdTo: cell.sheetId
-            });
-          }
-          this.model.selection.selectCell(cell.col, cell.row);
-        }
-      });
-      this.setControlTitle(instance, "wb-ctrl-locate", "Jump to source cell");
-    }
-    instance.addControl({
-      index: 0,
-      class: "wb-ctrl-pin",
-      click: (event) => {
-        event.stopPropagation();
-        event.preventDefault();
-        this.togglePinWindow(managed.id);
-      }
-    });
-    this.setControlTitle(instance, "wb-ctrl-pin", "Pin window on top");
-    if (managed.url) {
-      instance.addControl({
-        index: 0,
-        class: "wb-ctrl-external",
-        click: (event) => {
-          event.stopPropagation();
-          event.preventDefault();
-          if (managed.url) {
-            window.open(managed.url, "_blank", "noopener,noreferrer");
-          }
-        }
-      });
-      this.setControlTitle(instance, "wb-ctrl-external", "Open in browser tab");
-      instance.addControl({
-        index: 0,
-        class: "wb-ctrl-reload",
-        click: (event) => {
-          event.stopPropagation();
-          event.preventDefault();
-          if (managed.url) {
-            instance.setUrl(managed.url);
-          }
-        }
-      });
-      this.setControlTitle(instance, "wb-ctrl-reload", "Reload");
-    }
-  }
-  setControlTitle(instance, className, title) {
-    const el = this.getDomElement(instance)?.querySelector?.(`.${className}`);
-    if (el) {
-      el.title = title;
-    }
-  }
   isDarkMode() {
     try {
       return Boolean(this.getters.isDarkMode());
     } catch {
       return false;
     }
-  }
-  computeSplitRect(split, bounds) {
-    const halfW = Math.max(200, Math.floor(bounds.width / 2));
-    const halfH = Math.max(160, Math.floor(bounds.height / 2));
-    switch (split) {
-      case "right":
-        return {
-          x: bounds.left + bounds.width - halfW,
-          y: bounds.top,
-          width: halfW,
-          height: bounds.height
-        };
-      case "left":
-        return {
-          x: bounds.left,
-          y: bounds.top,
-          width: halfW,
-          height: bounds.height
-        };
-      case "top":
-        return {
-          x: bounds.left,
-          y: bounds.top,
-          width: bounds.width,
-          height: halfH
-        };
-      case "bottom":
-        return {
-          x: bounds.left,
-          y: bounds.top + bounds.height - halfH,
-          width: bounds.width,
-          height: halfH
-        };
-    }
-  }
-  getWorkspaceBounds() {
-    const viewportW = typeof window !== "undefined" && window.innerWidth > 0 ? window.innerWidth : 1280;
-    const viewportH = typeof window !== "undefined" && window.innerHeight > 0 ? window.innerHeight : 720;
-    if (!runtimeConfig.constrainToSheet || typeof document === "undefined") {
-      return {
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        width: viewportW,
-        height: viewportH
-      };
-    }
-    const rootEl = document.querySelector(".o-spreadsheet");
-    if (!rootEl) {
-      return {
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        width: viewportW,
-        height: viewportH
-      };
-    }
-    const rootRect = rootEl.getBoundingClientRect();
-    if (!rootRect.width || !rootRect.height) {
-      return {
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        width: viewportW,
-        height: viewportH
-      };
-    }
-    const topBarRect = rootEl.querySelector(".o-spreadsheet-topbar-wrapper")?.getBoundingClientRect();
-    const bottomBarRect = rootEl.querySelector(".o-spreadsheet-bottombar-wrapper")?.getBoundingClientRect();
-    const top = Math.max(0, Math.round(topBarRect ? topBarRect.bottom : rootRect.top));
-    const bottomEdge = Math.min(
-      viewportH,
-      Math.round(bottomBarRect && bottomBarRect.height > 0 ? bottomBarRect.top : rootRect.bottom)
-    );
-    const left = Math.max(0, Math.round(rootRect.left));
-    const rightEdge = Math.min(viewportW, Math.round(rootRect.right));
-    return {
-      top,
-      left,
-      right: Math.max(0, viewportW - rightEdge),
-      bottom: Math.max(0, viewportH - bottomEdge),
-      width: Math.max(320, rightEdge - left),
-      height: Math.max(240, bottomEdge - top)
-    };
   }
   disposeAllWindows() {
     this.disposing = true;
@@ -1165,9 +1224,10 @@ var WinBoxUIPlugin = class extends UIPlugin {
       return void 0;
     }
     if (isWinBoxUrl(link.url)) {
+      const parsed = parseWinBoxUrl(link.url);
       return {
-        ...parseWinBoxUrl(link.url),
-        title: parseWinBoxUrl(link.url).title || link.label,
+        ...parsed,
+        title: parsed.title || link.label,
         sourceCell: position
       };
     }
@@ -1197,31 +1257,25 @@ var REGISTRY_KEYS = {
   topbarMenu: "winbox",
   topbarComponent: "winbox_topbar_badge"
 };
+var READONLY_MENU_FLAGS = {
+  isReadonlyAllowed: true,
+  isEnabledOnLockedSheet: true
+};
+var WINBOX_ICON_PATH = "M3 4.5A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5v9a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 3 13.5v-9Zm1.5.5v1.5h9V5h-9Zm0 3v5.5h9V8h-9Z";
 var WINBOX_CELL_SVG = {
   name: "winbox_window_icon",
   width: 18,
   height: 18,
-  paths: [
-    {
-      path: "M3 4.5A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5v9a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 3 13.5v-9Zm1.5.5v1.5h9V5h-9Zm0 3v5.5h9V8h-9Z",
-      fillColor: "#1d4ed8"
-    }
-  ]
+  paths: [{ path: WINBOX_ICON_PATH, fillColor: "#1d4ed8" }]
 };
 var WINBOX_CELL_HOVER_SVG = {
   name: "winbox_window_icon_hover",
   width: 18,
   height: 18,
-  paths: [
-    {
-      path: "M3 4.5A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5v9a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 3 13.5v-9Zm1.5.5v1.5h9V5h-9Zm0 3v5.5h9V8h-9Z",
-      fillColor: "#1e40af"
-    }
-  ]
+  paths: [{ path: WINBOX_ICON_PATH, fillColor: "#1e40af" }]
 };
-function getActiveCellTarget(env) {
-  const position = env.model.getters.getActivePosition();
-  const evaluated = env.model.getters.getEvaluatedCell(position);
+function resolveCellTarget(getters, position) {
+  const evaluated = getters.getEvaluatedCell(position);
   if (evaluated.link) {
     const url = evaluated.link.url;
     if (isWinBoxUrl(url)) {
@@ -1259,31 +1313,35 @@ function getActiveCellTarget(env) {
   }
   return { position };
 }
+function getActiveCellTarget(env) {
+  return resolveCellTarget(env.model.getters, env.model.getters.getActivePosition());
+}
 function openCellInWinBox(env, position, split) {
   const winBoxStore = env.getStore(WinBoxStore);
-  const evaluated = env.model.getters.getEvaluatedCell(position);
-  if (evaluated.link) {
+  const target = resolveCellTarget(env.model.getters, position);
+  const splitOverride = split ? { split } : {};
+  if (target.linkUrl) {
     winBoxStore.openFromUrl(
-      evaluated.link.url,
+      target.linkUrl,
       {
-        title: isWinBoxUrl(evaluated.link.url) ? parseWinBoxUrl(evaluated.link.url).title || evaluated.link.label : evaluated.link.label,
-        ...split ? { split } : {}
+        ...target.title ? { title: target.title } : {},
+        ...splitOverride
       },
       position
     );
     return;
   }
-  const rawText = typeof evaluated.value === "string" ? evaluated.value.trim() : "";
-  if (isHttpUrl(rawText) || isWinBoxUrl(rawText)) {
-    winBoxStore.openFromUrl(rawText, split ? { split } : {}, position);
-  } else if (rawText.startsWith("<")) {
+  if (target.rawHtml) {
     winBoxStore.openWindow({
-      html: rawText,
-      title: "Cell HTML",
-      ...split ? { split } : {},
+      html: target.rawHtml,
+      title: target.title || "Cell HTML",
+      ...splitOverride,
       sourceCell: position
     });
   }
+}
+function hasOpenWindows(env) {
+  return env.getStore(WinBoxStore).windows.length > 0;
 }
 function installWinBoxPlugin(options = {}) {
   setWinBoxConstructor(options.winboxConstructor);
@@ -1372,8 +1430,7 @@ function installWinBoxPlugin(options = {}) {
   registries.cellMenuRegistry.replace(REGISTRY_KEYS.cellMenuOpen, {
     name: "Open in WinBox",
     sequence: 151,
-    isReadonlyAllowed: true,
-    isEnabledOnLockedSheet: true,
+    ...READONLY_MENU_FLAGS,
     isVisible: (env) => {
       const target = getActiveCellTarget(env);
       return Boolean(target.linkUrl || target.rawHtml);
@@ -1386,8 +1443,7 @@ function installWinBoxPlugin(options = {}) {
   registries.cellMenuRegistry.replace(REGISTRY_KEYS.cellMenuSplit, {
     name: "Open in WinBox (Split Right)",
     sequence: 152,
-    isReadonlyAllowed: true,
-    isEnabledOnLockedSheet: true,
+    ...READONLY_MENU_FLAGS,
     isVisible: (env) => {
       const target = getActiveCellTarget(env);
       return Boolean(target.linkUrl || target.rawHtml);
@@ -1400,8 +1456,7 @@ function installWinBoxPlugin(options = {}) {
   registries.cellMenuRegistry.replace(REGISTRY_KEYS.cellMenuTab, {
     name: "Open Link in New Tab",
     sequence: 153,
-    isReadonlyAllowed: true,
-    isEnabledOnLockedSheet: true,
+    ...READONLY_MENU_FLAGS,
     isVisible: (env) => Boolean(getActiveCellTarget(env).externalUrl),
     execute: (env) => {
       const target = getActiveCellTarget(env);
@@ -1413,15 +1468,13 @@ function installWinBoxPlugin(options = {}) {
   registries.topbarMenuRegistry.replace(REGISTRY_KEYS.topbarMenu, {
     name: "Windows",
     sequence: 65,
-    isReadonlyAllowed: true,
-    isEnabledOnLockedSheet: true,
+    ...READONLY_MENU_FLAGS,
     children: [
       {
         id: "winbox_launcher",
         name: "Open URL / HTML in WinBox\u2026",
         sequence: 10,
-        isReadonlyAllowed: true,
-        isEnabledOnLockedSheet: true,
+        ...READONLY_MENU_FLAGS,
         execute: (env) => env.getStore(WinBoxStore).openLauncherDialog()
       },
       {
@@ -1429,8 +1482,7 @@ function installWinBoxPlugin(options = {}) {
         name: "Open Cell Web Links in WinBox",
         sequence: 20,
         separator: true,
-        isReadonlyAllowed: true,
-        isEnabledOnLockedSheet: true,
+        ...READONLY_MENU_FLAGS,
         isActive: (env) => env.getStore(WinBoxStore).interceptWebLinks,
         execute: (env) => env.getStore(WinBoxStore).toggleInterceptWebLinks()
       },
@@ -1438,36 +1490,32 @@ function installWinBoxPlugin(options = {}) {
         id: "winbox_tile",
         name: "Tile Windows",
         sequence: 30,
-        isReadonlyAllowed: true,
-        isEnabledOnLockedSheet: true,
-        isEnabled: (env) => env.getStore(WinBoxStore).windows.length > 0,
+        ...READONLY_MENU_FLAGS,
+        isEnabled: hasOpenWindows,
         execute: (env) => env.getStore(WinBoxStore).tileWindows()
       },
       {
         id: "winbox_cascade",
         name: "Cascade Windows",
         sequence: 40,
-        isReadonlyAllowed: true,
-        isEnabledOnLockedSheet: true,
-        isEnabled: (env) => env.getStore(WinBoxStore).windows.length > 0,
+        ...READONLY_MENU_FLAGS,
+        isEnabled: hasOpenWindows,
         execute: (env) => env.getStore(WinBoxStore).cascadeWindows()
       },
       {
         id: "winbox_minimize_all",
         name: "Minimize All",
         sequence: 50,
-        isReadonlyAllowed: true,
-        isEnabledOnLockedSheet: true,
-        isEnabled: (env) => env.getStore(WinBoxStore).windows.length > 0,
+        ...READONLY_MENU_FLAGS,
+        isEnabled: hasOpenWindows,
         execute: (env) => env.getStore(WinBoxStore).minimizeAll()
       },
       {
         id: "winbox_restore_all",
         name: "Restore All",
         sequence: 60,
-        isReadonlyAllowed: true,
-        isEnabledOnLockedSheet: true,
-        isEnabled: (env) => env.getStore(WinBoxStore).windows.length > 0,
+        ...READONLY_MENU_FLAGS,
+        isEnabled: hasOpenWindows,
         execute: (env) => env.getStore(WinBoxStore).restoreAll()
       },
       {
@@ -1475,9 +1523,8 @@ function installWinBoxPlugin(options = {}) {
         name: "Close All Windows",
         sequence: 70,
         separator: true,
-        isReadonlyAllowed: true,
-        isEnabledOnLockedSheet: true,
-        isEnabled: (env) => env.getStore(WinBoxStore).windows.length > 0,
+        ...READONLY_MENU_FLAGS,
+        isEnabled: hasOpenWindows,
         execute: (env) => env.getStore(WinBoxStore).closeAll()
       },
       (env) => {
@@ -1486,8 +1533,7 @@ function installWinBoxPlugin(options = {}) {
           id: `winbox_active_${win.id}`,
           name: `${win.minimized ? "\u25AD " : "\u25A3 "}${win.title}`,
           sequence: 100 + idx,
-          isReadonlyAllowed: true,
-          isEnabledOnLockedSheet: true,
+          ...READONLY_MENU_FLAGS,
           execute: (childEnv) => {
             childEnv.getStore(WinBoxStore).focusWindow(win.id);
           }
@@ -1497,7 +1543,7 @@ function installWinBoxPlugin(options = {}) {
   });
   registries.topbarComponentRegistry.replace(REGISTRY_KEYS.topbarComponent, {
     component: WinBoxTopbarBadge,
-    isVisible: (env) => env.getStore(WinBoxStore).windows.length > 0,
+    isVisible: hasOpenWindows,
     sequence: 5
   });
 }

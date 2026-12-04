@@ -93,6 +93,7 @@ export interface WinBoxConstructorOptions {
     onminimize?: (this: WinBoxInstance, state: boolean) => void;
     onmaximize?: (this: WinBoxInstance, state: boolean) => void;
     onfullscreen?: (this: WinBoxInstance, state: boolean) => void;
+    onrestore?: (this: WinBoxInstance) => void;
 }
 export interface WinBoxInstance {
     id: string;

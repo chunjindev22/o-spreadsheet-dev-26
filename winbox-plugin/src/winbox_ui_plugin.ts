@@ -16,9 +16,10 @@ export class WinBoxUIPlugin extends UIPlugin {
       return undefined;
     }
     if (isWinBoxUrl(link.url)) {
+      const parsed = parseWinBoxUrl(link.url);
       return {
-        ...parseWinBoxUrl(link.url),
-        title: parseWinBoxUrl(link.url).title || link.label,
+        ...parsed,
+        title: parsed.title || link.label,
         sourceCell: position,
       };
     }

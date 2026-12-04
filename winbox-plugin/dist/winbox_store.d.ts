@@ -39,14 +39,12 @@ export declare class WinBoxStore extends stores.SpreadsheetStore {
     tileWindows(): void;
     cascadeWindows(): void;
     togglePinWindow(id: string): void;
+    private findManagedWindow;
+    private tryReuseExistingWindow;
+    private createLifecycleHooks;
+    private locateSourceCell;
     private restoreAndFocusInstance;
-    private getDomElement;
-    private isolateHeaderControls;
-    private attachCustomControls;
-    private setControlTitle;
     private isDarkMode;
-    private computeSplitRect;
-    private getWorkspaceBounds;
     private disposeAllWindows;
 }
 export {};

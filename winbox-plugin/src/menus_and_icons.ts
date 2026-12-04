@@ -37,39 +37,41 @@ const REGISTRY_KEYS = {
   topbarComponent: "winbox_topbar_badge",
 } as const;
 
+const READONLY_MENU_FLAGS = {
+  isReadonlyAllowed: true,
+  isEnabledOnLockedSheet: true,
+} as const;
+
+const WINBOX_ICON_PATH =
+  "M3 4.5A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5v9a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 3 13.5v-9Zm1.5.5v1.5h9V5h-9Zm0 3v5.5h9V8h-9Z";
+
 const WINBOX_CELL_SVG = {
   name: "winbox_window_icon",
   width: 18,
   height: 18,
-  paths: [
-    {
-      path: "M3 4.5A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5v9a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 3 13.5v-9Zm1.5.5v1.5h9V5h-9Zm0 3v5.5h9V8h-9Z",
-      fillColor: "#1d4ed8",
-    },
-  ],
+  paths: [{ path: WINBOX_ICON_PATH, fillColor: "#1d4ed8" }],
 };
 
 const WINBOX_CELL_HOVER_SVG = {
   name: "winbox_window_icon_hover",
   width: 18,
   height: 18,
-  paths: [
-    {
-      path: "M3 4.5A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5v9a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 3 13.5v-9Zm1.5.5v1.5h9V5h-9Zm0 3v5.5h9V8h-9Z",
-      fillColor: "#1e40af",
-    },
-  ],
+  paths: [{ path: WINBOX_ICON_PATH, fillColor: "#1e40af" }],
 };
 
-function getActiveCellTarget(env: SpreadsheetChildEnv): {
+interface CellWinBoxTarget {
   position: CellPosition;
   linkUrl?: string;
   title?: string;
   rawHtml?: string;
   externalUrl?: string;
-} {
-  const position = env.model.getters.getActivePosition();
-  const evaluated = env.model.getters.getEvaluatedCell(position);
+}
+
+function resolveCellTarget(
+  getters: SpreadsheetChildEnv["model"]["getters"],
+  position: CellPosition
+): CellWinBoxTarget {
+  const evaluated = getters.getEvaluatedCell(position);
   if (evaluated.link) {
     const url = evaluated.link.url;
     if (isWinBoxUrl(url)) {
@@ -110,38 +112,43 @@ function getActiveCellTarget(env: SpreadsheetChildEnv): {
   return { position };
 }
 
+function getActiveCellTarget(env: SpreadsheetChildEnv): CellWinBoxTarget {
+  return resolveCellTarget(env.model.getters, env.model.getters.getActivePosition());
+}
+
 function openCellInWinBox(
   env: SpreadsheetChildEnv,
   position: CellPosition,
   split?: WinBoxSplitMode
 ): void {
   const winBoxStore = env.getStore(WinBoxStore);
-  const evaluated = env.model.getters.getEvaluatedCell(position);
-  if (evaluated.link) {
+  const target = resolveCellTarget(env.model.getters, position);
+  const splitOverride = split ? { split } : {};
+
+  if (target.linkUrl) {
     winBoxStore.openFromUrl(
-      evaluated.link.url,
+      target.linkUrl,
       {
-        title: isWinBoxUrl(evaluated.link.url)
-          ? parseWinBoxUrl(evaluated.link.url).title || evaluated.link.label
-          : evaluated.link.label,
-        ...(split ? { split } : {}),
+        ...(target.title ? { title: target.title } : {}),
+        ...splitOverride,
       },
       position
     );
     return;
   }
 
-  const rawText = typeof evaluated.value === "string" ? evaluated.value.trim() : "";
-  if (isHttpUrl(rawText) || isWinBoxUrl(rawText)) {
-    winBoxStore.openFromUrl(rawText, split ? { split } : {}, position);
-  } else if (rawText.startsWith("<")) {
+  if (target.rawHtml) {
     winBoxStore.openWindow({
-      html: rawText,
-      title: "Cell HTML",
-      ...(split ? { split } : {}),
+      html: target.rawHtml,
+      title: target.title || "Cell HTML",
+      ...splitOverride,
       sourceCell: position,
     });
   }
+}
+
+function hasOpenWindows(env: SpreadsheetChildEnv): boolean {
+  return env.getStore(WinBoxStore).windows.length > 0;
 }
 
 export function installWinBoxPlugin(options: WinBoxPluginOptions = {}): void {
@@ -238,8 +245,7 @@ export function installWinBoxPlugin(options: WinBoxPluginOptions = {}): void {
   registries.cellMenuRegistry.replace(REGISTRY_KEYS.cellMenuOpen, {
     name: "Open in WinBox",
     sequence: 151,
-    isReadonlyAllowed: true,
-    isEnabledOnLockedSheet: true,
+    ...READONLY_MENU_FLAGS,
     isVisible: (env) => {
       const target = getActiveCellTarget(env);
       return Boolean(target.linkUrl || target.rawHtml);
@@ -253,8 +259,7 @@ export function installWinBoxPlugin(options: WinBoxPluginOptions = {}): void {
   registries.cellMenuRegistry.replace(REGISTRY_KEYS.cellMenuSplit, {
     name: "Open in WinBox (Split Right)",
     sequence: 152,
-    isReadonlyAllowed: true,
-    isEnabledOnLockedSheet: true,
+    ...READONLY_MENU_FLAGS,
     isVisible: (env) => {
       const target = getActiveCellTarget(env);
       return Boolean(target.linkUrl || target.rawHtml);
@@ -268,8 +273,7 @@ export function installWinBoxPlugin(options: WinBoxPluginOptions = {}): void {
   registries.cellMenuRegistry.replace(REGISTRY_KEYS.cellMenuTab, {
     name: "Open Link in New Tab",
     sequence: 153,
-    isReadonlyAllowed: true,
-    isEnabledOnLockedSheet: true,
+    ...READONLY_MENU_FLAGS,
     isVisible: (env) => Boolean(getActiveCellTarget(env).externalUrl),
     execute: (env) => {
       const target = getActiveCellTarget(env);
@@ -282,15 +286,13 @@ export function installWinBoxPlugin(options: WinBoxPluginOptions = {}): void {
   registries.topbarMenuRegistry.replace(REGISTRY_KEYS.topbarMenu, {
     name: "Windows",
     sequence: 65,
-    isReadonlyAllowed: true,
-    isEnabledOnLockedSheet: true,
+    ...READONLY_MENU_FLAGS,
     children: [
       {
         id: "winbox_launcher",
         name: "Open URL / HTML in WinBox…",
         sequence: 10,
-        isReadonlyAllowed: true,
-        isEnabledOnLockedSheet: true,
+        ...READONLY_MENU_FLAGS,
         execute: (env) => env.getStore(WinBoxStore).openLauncherDialog(),
       },
       {
@@ -298,8 +300,7 @@ export function installWinBoxPlugin(options: WinBoxPluginOptions = {}): void {
         name: "Open Cell Web Links in WinBox",
         sequence: 20,
         separator: true,
-        isReadonlyAllowed: true,
-        isEnabledOnLockedSheet: true,
+        ...READONLY_MENU_FLAGS,
         isActive: (env) => env.getStore(WinBoxStore).interceptWebLinks,
         execute: (env) => env.getStore(WinBoxStore).toggleInterceptWebLinks(),
       },
@@ -307,36 +308,32 @@ export function installWinBoxPlugin(options: WinBoxPluginOptions = {}): void {
         id: "winbox_tile",
         name: "Tile Windows",
         sequence: 30,
-        isReadonlyAllowed: true,
-        isEnabledOnLockedSheet: true,
-        isEnabled: (env) => env.getStore(WinBoxStore).windows.length > 0,
+        ...READONLY_MENU_FLAGS,
+        isEnabled: hasOpenWindows,
         execute: (env) => env.getStore(WinBoxStore).tileWindows(),
       },
       {
         id: "winbox_cascade",
         name: "Cascade Windows",
         sequence: 40,
-        isReadonlyAllowed: true,
-        isEnabledOnLockedSheet: true,
-        isEnabled: (env) => env.getStore(WinBoxStore).windows.length > 0,
+        ...READONLY_MENU_FLAGS,
+        isEnabled: hasOpenWindows,
         execute: (env) => env.getStore(WinBoxStore).cascadeWindows(),
       },
       {
         id: "winbox_minimize_all",
         name: "Minimize All",
         sequence: 50,
-        isReadonlyAllowed: true,
-        isEnabledOnLockedSheet: true,
-        isEnabled: (env) => env.getStore(WinBoxStore).windows.length > 0,
+        ...READONLY_MENU_FLAGS,
+        isEnabled: hasOpenWindows,
         execute: (env) => env.getStore(WinBoxStore).minimizeAll(),
       },
       {
         id: "winbox_restore_all",
         name: "Restore All",
         sequence: 60,
-        isReadonlyAllowed: true,
-        isEnabledOnLockedSheet: true,
-        isEnabled: (env) => env.getStore(WinBoxStore).windows.length > 0,
+        ...READONLY_MENU_FLAGS,
+        isEnabled: hasOpenWindows,
         execute: (env) => env.getStore(WinBoxStore).restoreAll(),
       },
       {
@@ -344,9 +341,8 @@ export function installWinBoxPlugin(options: WinBoxPluginOptions = {}): void {
         name: "Close All Windows",
         sequence: 70,
         separator: true,
-        isReadonlyAllowed: true,
-        isEnabledOnLockedSheet: true,
-        isEnabled: (env) => env.getStore(WinBoxStore).windows.length > 0,
+        ...READONLY_MENU_FLAGS,
+        isEnabled: hasOpenWindows,
         execute: (env) => env.getStore(WinBoxStore).closeAll(),
       },
       (env) => {
@@ -355,8 +351,7 @@ export function installWinBoxPlugin(options: WinBoxPluginOptions = {}): void {
           id: `winbox_active_${win.id}`,
           name: `${win.minimized ? "▭ " : "▣ "}${win.title}`,
           sequence: 100 + idx,
-          isReadonlyAllowed: true,
-          isEnabledOnLockedSheet: true,
+          ...READONLY_MENU_FLAGS,
           execute: (childEnv: SpreadsheetChildEnv) => {
             childEnv.getStore(WinBoxStore).focusWindow(win.id);
           },
@@ -367,7 +362,7 @@ export function installWinBoxPlugin(options: WinBoxPluginOptions = {}): void {
 
   registries.topbarComponentRegistry.replace(REGISTRY_KEYS.topbarComponent, {
     component: WinBoxTopbarBadge,
-    isVisible: (env) => env.getStore(WinBoxStore).windows.length > 0,
+    isVisible: hasOpenWindows,
     sequence: 5,
   });
 }

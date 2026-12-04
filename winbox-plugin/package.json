@@ -13,6 +13,8 @@
       "import": "./dist/index.esm.js",
       "require": "./dist/index.cjs"
     },
+    "./browser-esm": "./dist/winbox-plugin.esm.js",
+    "./winbox-esm": "./dist/winbox.esm.js",
     "./style.css": "./dist/winbox-plugin.css"
   },
   "files": [

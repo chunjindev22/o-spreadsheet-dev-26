@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>o-spreadsheet + WinBox (Static Web)</title>
+    <title>o-spreadsheet + WinBox (Static Web — JS Module)</title>
     <link
       rel="icon"
       type="image/svg+xml"
@@ -24,14 +24,19 @@
         overflow: hidden;
       }
     </style>
+    <script type="importmap">
+      {
+        "imports": {
+          "@odoo/owl": "./vendor/owl.es.js",
+          "@odoo/o-spreadsheet": "./vendor/o_spreadsheet.esm.js",
+          "winbox": "./vendor/winbox.esm.js",
+          "@o-spreadsheet/winbox-plugin": "./vendor/winbox-plugin.esm.js"
+        }
+      }
+    </script>
   </head>
   <body>
     <div id="app"></div>
-    <script defer src="./vendor/owl.iife.js"></script>
-    <script defer src="./vendor/o_spreadsheet.iife.js"></script>
-    <script defer src="./vendor/o_spreadsheet_templates.js"></script>
-    <script defer src="./vendor/winbox.bundle.min.js"></script>
-    <script defer src="./vendor/winbox-plugin.iife.js"></script>
-    <script defer src="./app.js"></script>
+    <script type="module" src="./app.js"></script>
   </body>
 </html>

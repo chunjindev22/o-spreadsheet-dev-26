@@ -9,26 +9,37 @@ const vendorDir = path.join(outDir, "vendor");
 
 fs.mkdirSync(vendorDir, { recursive: true });
 
+// Remove legacy IIFE / raw XML artifacts from earlier builds if present
+const staleVendorFiles = [
+  "owl.iife.js",
+  "o_spreadsheet.iife.js",
+  "winbox.bundle.min.js",
+  "winbox-plugin.iife.js",
+  "o_spreadsheet.xml",
+];
+for (const filename of staleVendorFiles) {
+  const filePath = path.join(vendorDir, filename);
+  if (fs.existsSync(filePath)) {
+    fs.rmSync(filePath, { force: true });
+  }
+}
+
 const filesToCopy = [
   [
     path.join(rootDir, "node_modules", "bootstrap", "dist", "css", "bootstrap.min.css"),
     path.join(vendorDir, "bootstrap.min.css"),
   ],
   [
-    path.join(rootDir, "node_modules", "@odoo", "owl", "dist", "owl.iife.js"),
-    path.join(vendorDir, "owl.iife.js"),
+    path.join(rootDir, "node_modules", "@odoo", "owl", "dist", "owl.es.js"),
+    path.join(vendorDir, "owl.es.js"),
   ],
   [
     path.join(rootDir, "node_modules", "@odoo", "o-spreadsheet", "dist", "o_spreadsheet.css"),
     path.join(vendorDir, "o_spreadsheet.css"),
   ],
   [
-    path.join(rootDir, "node_modules", "@odoo", "o-spreadsheet", "dist", "o_spreadsheet.iife.js"),
-    path.join(vendorDir, "o_spreadsheet.iife.js"),
-  ],
-  [
-    path.join(rootDir, "node_modules", "@odoo", "o-spreadsheet", "dist", "o_spreadsheet.xml"),
-    path.join(vendorDir, "o_spreadsheet.xml"),
+    path.join(rootDir, "node_modules", "@odoo", "o-spreadsheet", "dist", "o_spreadsheet.esm.js"),
+    path.join(vendorDir, "o_spreadsheet.esm.js"),
   ],
   [
     path.join(rootDir, "demo", "assets", "material_symbols_outlined.css"),
@@ -39,16 +50,20 @@ const filesToCopy = [
     path.join(vendorDir, "material_symbols_outlined_subset.woff2"),
   ],
   [
-    path.join(rootDir, "node_modules", "winbox", "dist", "winbox.bundle.min.js"),
-    path.join(vendorDir, "winbox.bundle.min.js"),
+    path.join(rootDir, "dist", "winbox.esm.js"),
+    path.join(vendorDir, "winbox.esm.js"),
   ],
   [
     path.join(rootDir, "dist", "winbox-plugin.css"),
     path.join(vendorDir, "winbox-plugin.css"),
   ],
   [
-    path.join(rootDir, "dist", "winbox-plugin.iife.js"),
-    path.join(vendorDir, "winbox-plugin.iife.js"),
+    path.join(rootDir, "dist", "winbox-plugin.esm.js"),
+    path.join(vendorDir, "winbox-plugin.esm.js"),
+  ],
+  [
+    path.join(rootDir, "demo", "demo_data.mjs"),
+    path.join(outDir, "demo_data.js"),
   ],
 ];
 
@@ -59,14 +74,14 @@ for (const [src, dest] of filesToCopy) {
   fs.copyFileSync(src, dest);
 }
 
-// Pre-bundle XML templates into a classic JS global so file:// works without fetch()
+// Pre-bundle XML templates as a native ES module (.js so every static host serves application/javascript)
 const xmlContent = fs.readFileSync(
   path.join(rootDir, "node_modules", "@odoo", "o-spreadsheet", "dist", "o_spreadsheet.xml"),
   "utf8"
 );
 fs.writeFileSync(
   path.join(vendorDir, "o_spreadsheet_templates.js"),
-  `window.O_SPREADSHEET_TEMPLATES = ${JSON.stringify(xmlContent)};\n`,
+  `export default ${JSON.stringify(xmlContent)};\n`,
   "utf8"
 );
 
@@ -75,7 +90,7 @@ const indexHtml = `<!DOCTYPE html>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>o-spreadsheet + WinBox (Static Web)</title>
+    <title>o-spreadsheet + WinBox (Static Web — JS Module)</title>
     <link
       rel="icon"
       type="image/svg+xml"
@@ -96,136 +111,69 @@ const indexHtml = `<!DOCTYPE html>
         overflow: hidden;
       }
     </style>
+    <script type="importmap">
+      {
+        "imports": {
+          "@odoo/owl": "./vendor/owl.es.js",
+          "@odoo/o-spreadsheet": "./vendor/o_spreadsheet.esm.js",
+          "winbox": "./vendor/winbox.esm.js",
+          "@o-spreadsheet/winbox-plugin": "./vendor/winbox-plugin.esm.js"
+        }
+      }
+    </script>
   </head>
   <body>
     <div id="app"></div>
-    <script defer src="./vendor/owl.iife.js"></script>
-    <script defer src="./vendor/o_spreadsheet.iife.js"></script>
-    <script defer src="./vendor/o_spreadsheet_templates.js"></script>
-    <script defer src="./vendor/winbox.bundle.min.js"></script>
-    <script defer src="./vendor/winbox-plugin.iife.js"></script>
-    <script defer src="./app.js"></script>
+    <script type="module" src="./app.js"></script>
   </body>
 </html>
 `;
 
-const appJs = `(function () {
-  const { xml, whenReady, markRaw } = owl;
-  const { Spreadsheet, Model, helpers } = o_spreadsheet;
-  const { Component, App } = o_spreadsheet.compatibility;
-  const { installWinBoxPlugin } = o_spreadsheet_winbox;
+const appJs = `import { xml, whenReady, markRaw } from "@odoo/owl";
+import { Spreadsheet, Model, helpers, compatibility } from "@odoo/o-spreadsheet";
+import { installWinBoxPlugin } from "@o-spreadsheet/winbox-plugin";
+import templates from "./vendor/o_spreadsheet_templates.js";
+import { createDemoWorkbookBody } from "./demo_data.js";
 
-  installWinBoxPlugin({
-    interceptWebLinks: true,
-    reuseWindowByUrl: true,
-    showCellIcon: "all",
-    defaultWidth: 860,
-    defaultHeight: 560,
-    constrainToSheet: true,
-  });
+const { Component, App } = compatibility;
 
-  const DEMO_DATA = {
-    version: helpers.createEmptyWorkbookData().version,
-    sheets: [
-      {
-        id: "sheet1",
-        name: "WinBox Apps",
-        colNumber: 26,
-        rowNumber: 100,
-        cols: {
-          0: { size: 220 },
-          1: { size: 240 },
-          2: { size: 260 },
-          3: { size: 260 },
-        },
-        cells: {
-          A1: "WinBox Plugin (Static Web)",
-          A3: "Type",
-          B3: "Input / Parameter",
-          C3: "Clickable WinBox Link",
-          D3: "Notes",
-          A4: "1. Direct URL cell",
-          B4: "https://nextapps-de.github.io/winbox/",
-          C4: "https://nextapps-de.github.io/winbox/",
-          D4: "Click link or cell icon to open in WinBox",
-          A5: "2. HYPERLINK formula",
-          B5: "Spreadsheet",
-          C5: '=HYPERLINK("https://en.m.wikipedia.org/wiki/" & B5, "Wikipedia: " & B5)',
-          D5: "Intercepted into WinBox automatically",
-          A6: "3. WINBOX() custom size",
-          B6: "https://www.openstreetmap.org/export/embed.html?bbox=105.75%2C20.98%2C105.90%2C21.08&layer=mapnik",
-          C6: '=WINBOX(B6, "Hanoi Map (900x600)", 900, 600)',
-          D6: "Floating WinBox window",
-          A7: "4. WINBOX() Split Right",
-          B7: "https://en.m.wikipedia.org/wiki/VisiCalc",
-          C7: '=WINBOX(B7, "Split Right: VisiCalc", 600, 500, "split-right")',
-          D7: "Docked to right half of sheet",
-          A8: "5. WINBOX() Modal",
-          B8: "https://nextapps-de.github.io/winbox/",
-          C8: '=WINBOX(B8, "WinBox Docs (Modal)", 760, 520, "modal")',
-          D8: "Centered modal overlay",
-          A10: "Live Sheet Data -> HTML App",
-          A11: "Q1 Revenue",
-          B11: "125000",
-          A12: "Q2 Revenue",
-          B12: "148000",
-          A13: "Q3 Revenue",
-          B13: "162500",
-          A14: "Total",
-          B14: "=SUM(B11:B13)",
-          C14: "=WINBOX.HTML(\\"<div style='font-family:system-ui;padding:20px'><h2 style='margin-top:0'>Revenue Summary</h2><p>Q1–Q3 Total: <strong>$\\" & TEXT(B14, \\"#,##0\\") & \\"</strong></p><p>Average Quarter: <strong>$\\" & TEXT(AVERAGE(B11:B13), \\"#,##0\\") & \\"</strong></p></div>\\", \\"Open KPI Card\\", 440, 260)",
-          D14: "Generated dynamically from sheet cells",
-        },
-        styles: {
-          A1: 1,
-          A3: 2,
-          B3: 2,
-          C3: 2,
-          D3: 2,
-          A10: 2,
-          A14: 2,
-          B14: 2,
-        },
-      },
-    ],
-    styles: {
-      1: { bold: true, fontSize: 16, textColor: "#1d4ed8" },
-      2: { bold: true, fillColor: "#f1f5f9" },
-    },
-  };
+installWinBoxPlugin({
+  interceptWebLinks: true,
+  reuseWindowByUrl: true,
+  showCellIcon: "all",
+  defaultWidth: 860,
+  defaultHeight: 560,
+  constrainToSheet: true,
+});
 
-  class WinBoxStaticApp extends Component {
-    setup() {
-      this.model = markRaw(new Model(DEMO_DATA, { mode: "normal" }));
-      o_spreadsheet.__DEBUG__ = o_spreadsheet.__DEBUG__ || {};
-      o_spreadsheet.__DEBUG__.model = this.model;
-    }
+const DEMO_DATA = {
+  version: helpers.createEmptyWorkbookData().version,
+  ...createDemoWorkbookBody("WinBox Plugin (Static Web — JS Module)"),
+};
+
+class WinBoxStaticApp extends Component {
+  setup() {
+    this.model = markRaw(new Model(DEMO_DATA, { mode: "normal" }));
+    window.__WINBOX_DEMO_MODEL__ = this.model;
   }
+}
 
-  WinBoxStaticApp.template = xml/* xml */ \`
-    <div class="w-100 h-100">
-      <Spreadsheet model="this.model"/>
-    </div>
-  \`;
-  WinBoxStaticApp.components = { Spreadsheet };
-  WinBoxStaticApp.props = {};
+WinBoxStaticApp.template = xml/* xml */ \`
+  <div class="w-100 h-100">
+    <Spreadsheet model="this.model"/>
+  </div>
+\`;
+WinBoxStaticApp.components = { Spreadsheet };
+WinBoxStaticApp.props = {};
 
-  async function bootstrap() {
-    const templates =
-      typeof window.O_SPREADSHEET_TEMPLATES === "string"
-        ? window.O_SPREADSHEET_TEMPLATES
-        : await (await fetch("./vendor/o_spreadsheet.xml")).text();
-
-    const app = new App({ dev: false, templates });
-    const root = app.createRoot(WinBoxStaticApp);
-    root.mount(document.getElementById("app"));
-  }
-
-  whenReady(bootstrap);
-})();
+whenReady(() => {
+  const app = new App({ dev: false, templates });
+  const root = app.createRoot(WinBoxStaticApp);
+  root.mount(document.getElementById("app"));
+});
 `;
 
 fs.writeFileSync(path.join(outDir, "index.html"), indexHtml, "utf8");
 fs.writeFileSync(path.join(outDir, "app.js"), appJs, "utf8");
 
-console.log("Built standalone static web bundle into", outDir);
+console.log("Built standalone static web (ES Module) bundle into", outDir);

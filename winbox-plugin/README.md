@@ -29,6 +29,8 @@ Allows spreadsheet cells, `=HYPERLINK(...)`, and dedicated `=WINBOX(...)` / `=WI
 - [Technical Specification](./docs/SPECIFICATION.md) — Architecture, `winbox://` URL protocol, formula specs, registries, and pointer-drag isolation.
 - [API Reference](./docs/API_REFERENCE.md) — Public TypeScript types, `WinBoxStore`, `WinBoxUIPlugin`, helper functions, and CSS classes.
 - [User & Integration Guide](./docs/USER_AND_INTEGRATION_GUIDE.md) — ESM / IIFE setup, formula cookbook, and troubleshooting (`WorkbookData.version`, Material Symbols font, iframe CSP).
+- [Learning by Examples (Tiếng Việt)](./docs/examples.md) — Step-by-step tutorials from basic HTML/formula usage to building custom formulas, context menus, and store actions.
+- [AI Agent Rules & Skill](../docs/AGENTS.md) · [Agent Prompts](../docs/AGENT_PROMPTS.md) · [Skill (`o-spreadsheet-winbox-dev`)](../docs/skills/o-spreadsheet-winbox-dev/SKILL.md) — Pre-digested knowledge base for AI coding agents.
 
 ## Usage
 
@@ -49,21 +51,36 @@ installWinBoxPlugin({
 });
 ```
 
-### Browser `<script>` (IIFE) / Static Web (No Node.js Server)
+### Static Web + Native JS Modules (`<script type="importmap">` + `<script type="module">`)
 
-Include `winbox-plugin.css` and `winbox-plugin.iife.js` after `owl.iife.js` and `o_spreadsheet.iife.js`, then call:
+No Node.js server or bundler required at deploy time. `npm run build` outputs separated browser ES Modules (`dist/winbox.esm.js` and `dist/winbox-plugin.esm.js`):
 
-```js
-o_spreadsheet_winbox.installWinBoxPlugin({ showCellIcon: "all" });
+```html
+<link rel="stylesheet" href="./vendor/o_spreadsheet.css" />
+<link rel="stylesheet" href="./vendor/winbox-plugin.css" />
+<script type="importmap">
+  {
+    "imports": {
+      "@odoo/owl": "./vendor/owl.es.js",
+      "@odoo/o-spreadsheet": "./vendor/o_spreadsheet.esm.js",
+      "winbox": "./vendor/winbox.esm.js",
+      "@o-spreadsheet/winbox-plugin": "./vendor/winbox-plugin.esm.js"
+    }
+  }
+</script>
+<script type="module">
+  import { installWinBoxPlugin } from "@o-spreadsheet/winbox-plugin";
+  installWinBoxPlugin({ showCellIcon: "all" });
+</script>
 ```
 
-To generate a self-contained static website folder (`dist-static/`) ready to upload to Nginx, Apache, GitHub Pages, S3, or open offline via `file://` without any Node.js server:
+To generate a self-contained static website folder (`dist-static/`) using native ES Modules ready to upload to Nginx, Apache, GitHub Pages, Cloudflare Pages, or S3:
 
 ```bash
 npm run build:static
 ```
 
-See [User & Integration Guide — Static Web](./docs/USER_AND_INTEGRATION_GUIDE.md#13-tri%E1%BB%83n-khai-web-t%C4%A9nh-static-web--kh%C3%B4ng-d%C3%B9ng-nodejs-server) for Nginx/CDN/offline snippets.
+Legacy `<script>` IIFE bundle (`dist/winbox-plugin.iife.js`, still separated from `winbox.bundle.min.js`) is also built for non-module environments. See [User & Integration Guide](./docs/USER_AND_INTEGRATION_GUIDE.md).
 
 ## Development
 

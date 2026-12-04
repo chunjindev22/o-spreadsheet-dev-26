@@ -1,5 +1,7 @@
 # Hướng dẫn Tích hợp & Sử dụng Công thức
 
+> **Mới bắt đầu?** Xem nhanh tài liệu tự học từng bước qua 6 bài tập thực tế tại [examples.md](./examples.md).
+
 ## 1. Cài đặt & Tích hợp
 
 ### 1.1 Dự án ESM / Bundler (Vite, Webpack, Rollup)
@@ -19,32 +21,11 @@ installWinBoxPlugin({
 });
 ```
 
-### 1.2 Trình duyệt qua `<script>` (IIFE)
+### 1.2 Web Tĩnh + JS Module thuần (`<script type="importmap">` + `<script type="module">`) — Khuyên dùng
 
-Nạp CSS của plugin sau `o_spreadsheet.css`, và nạp `winbox-plugin.iife.js` sau `owl.iife.js` và `o_spreadsheet.iife.js`:
+Plugin cung cấp sẵn 2 file ES Module tách rời cho trình duyệt (`dist/winbox.esm.js` và `dist/winbox-plugin.esm.js`) để dùng trực tiếp trên mọi static host (Nginx, Apache, GitHub Pages, Cloudflare Pages, Amazon S3, IIS, VS Code Live Server, `python -m http.server`) mà **không cần Node.js hay bundler**, không làm bẩn biến toàn cục `window`.
 
-```html
-<link rel="stylesheet" href="./o_spreadsheet.css" />
-<link rel="stylesheet" href="./winbox-plugin.css" />
-
-<script src="./owl.iife.js"></script>
-<script src="./o_spreadsheet.iife.js"></script>
-<script src="./winbox.bundle.min.js"></script>
-<script src="./winbox-plugin.iife.js"></script>
-<script>
-  o_spreadsheet_winbox.installWinBoxPlugin({
-    showCellIcon: "all",
-  });
-</script>
-```
-
-> Lưu ý: `winbox-plugin.iife.js` đã đóng gói sẵn fallback WinBox, nên vẫn hoạt động ngay cả khi không nạp riêng `winbox.bundle.min.js`.
-
-### 1.3 Triển khai Web Tĩnh (Static Web — Không dùng Node.js Server)
-
-Plugin hỗ trợ chạy hoàn toàn trên web tĩnh (Nginx, Apache, GitHub Pages, Cloudflare Pages, Amazon S3, IIS hoặc mở trực tiếp `file://`) mà không cần Node.js hay bundler trên server.
-
-#### Cách A — Đóng gói thư mục static độc lập (`dist-static/`)
+#### Cách A — Đóng gói thư mục static ES Module độc lập (`dist-static/`)
 
 Chạy lệnh sau trên máy build một lần:
 
@@ -56,23 +37,23 @@ Script [scripts/build_static.mjs](../scripts/build_static.mjs) sẽ tạo thư m
 
 ```text
 dist-static/
-├── index.html
-├── app.js
+├── index.html                  # Khai báo importmap + <script type="module" src="./app.js">
+├── app.js                      # Pure ES Module (import trực tiếp từ @odoo/owl, @odoo/o-spreadsheet, ...)
+├── demo_data.js                # Dữ liệu sheet mẫu (ES Module)
 └── vendor/
     ├── bootstrap.min.css
     ├── material_symbols_outlined.css
     ├── material_symbols_outlined_subset.woff2
     ├── o_spreadsheet.css
-    ├── o_spreadsheet.iife.js
-    ├── o_spreadsheet.xml
-    ├── o_spreadsheet_templates.js
-    ├── owl.iife.js
-    ├── winbox.bundle.min.js
+    ├── o_spreadsheet.esm.js
+    ├── o_spreadsheet_templates.js   # export default "<templates>..." (đuôi .js chuẩn mọi static host)
+    ├── owl.es.js
+    ├── winbox.esm.js                # WinBox 0.2.82 tách riêng dạng ES Module (~10 KB)
     ├── winbox-plugin.css
-    └── winbox-plugin.iife.js
+    └── winbox-plugin.esm.js         # Plugin dạng ES Module (~27 KB, import "winbox" rời bên ngoài)
 ```
 
-Chỉ cần copy nguyên thư mục `dist-static/` lên Nginx / Apache / GitHub Pages / S3 / IIS. Nếu dùng Nginx tự cấu hình MIME, đảm bảo có hỗ trợ `.woff2` và `.xml`:
+Chỉ cần copy nguyên thư mục `dist-static/` lên Nginx / Apache / GitHub Pages / S3 / IIS. Tất cả file JS đều dùng đuôi `.js` tiêu chuẩn nên không cần cấu hình MIME `.mjs` hay `.xml` riêng:
 
 ```nginx
 location / {
@@ -82,62 +63,73 @@ location / {
         text/html html;
         text/css css;
         application/javascript js;
-        application/xml xml;
         font/woff2 woff2;
     }
 }
 ```
 
-#### Cách B — Web tĩnh kết hợp CDN (không cần copy `node_modules`)
-
-Nếu trang web tĩnh của bạn nạp các thư viện nền từ CDN (`jsdelivr` / `unpkg`), bạn chỉ cần host tĩnh 2 file của plugin là `winbox-plugin.css` và `winbox-plugin.iife.js` (cùng `index.html` + `app.js`):
+#### Cách B — Tự nhúng vào trang Web Tĩnh bằng `<script type="importmap">`
 
 ```html
 <!DOCTYPE html>
 <html lang="vi">
   <head>
     <meta charset="UTF-8" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@odoo/o-spreadsheet@20.0.7/dist/o_spreadsheet.css" />
+    <link rel="stylesheet" href="./vendor/bootstrap.min.css" />
+    <link rel="stylesheet" href="./vendor/o_spreadsheet.css" />
     <link rel="stylesheet" href="./vendor/material_symbols_outlined.css" />
     <link rel="stylesheet" href="./vendor/winbox-plugin.css" />
     <style>html, body, #app { width: 100%; height: 100%; margin: 0; overflow: hidden; }</style>
+    <script type="importmap">
+      {
+        "imports": {
+          "@odoo/owl": "./vendor/owl.es.js",
+          "@odoo/o-spreadsheet": "./vendor/o_spreadsheet.esm.js",
+          "winbox": "./vendor/winbox.esm.js",
+          "@o-spreadsheet/winbox-plugin": "./vendor/winbox-plugin.esm.js"
+        }
+      }
+    </script>
   </head>
   <body>
     <div id="app"></div>
-    <script defer src="https://cdn.jsdelivr.net/npm/@odoo/owl@3.0.0-alpha.50/dist/owl.iife.js"></script>
-    <script defer src="https://cdn.jsdelivr.net/npm/@odoo/o-spreadsheet@20.0.7/dist/o_spreadsheet.iife.js"></script>
-    <script defer src="https://cdn.jsdelivr.net/npm/winbox@0.2.82/dist/winbox.bundle.min.js"></script>
-    <script defer src="./vendor/winbox-plugin.iife.js"></script>
-    <script defer src="./app.js"></script>
+    <script type="module" src="./app.js"></script>
   </body>
 </html>
 ```
 
-Và trong `app.js` (khi chạy qua HTTP/HTTPS static host), lấy XML template bằng `fetch`:
+Trong `app.js` (JS Module thuần):
 
 ```js
-const templates = await (
-  await fetch("https://cdn.jsdelivr.net/npm/@odoo/o-spreadsheet@20.0.7/dist/o_spreadsheet.xml")
-).text();
+import { xml, whenReady, markRaw } from "@odoo/owl";
+import { Spreadsheet, Model, helpers, compatibility } from "@odoo/o-spreadsheet";
+import { installWinBoxPlugin } from "@o-spreadsheet/winbox-plugin";
+import templates from "./vendor/o_spreadsheet_templates.js";
+
+const { Component, App } = compatibility;
+installWinBoxPlugin({ showCellIcon: "all" });
 ```
 
-#### Cách C — Chạy Offline 100% qua `file://` (Click đúp `index.html`, không có cả Web Server tĩnh)
+> Lưu ý: Bạn hoàn toàn có thể trỏ `"@odoo/owl"` / `"@odoo/o-spreadsheet"` trong `importmap` sang CDN (ví dụ `https://cdn.jsdelivr.net/npm/@odoo/owl@3.0.0-alpha.50/dist/owl.es.js`), còn host tĩnh 3 file gọn nhẹ của plugin là `winbox.esm.js`, `winbox-plugin.esm.js`, và `winbox-plugin.css`.
 
-Khi mở trực tiếp file HTML bằng giao thức `file://`, trình duyệt chặn hai thứ theo chính sách CORS:
-1. `<script type="module">` bị chặn.
-2. `fetch("./o_spreadsheet.xml")` bị chặn.
+### 1.3 Fallback IIFE (`<script>` thường — cho hệ thống cũ hoặc mở trực tiếp `file://`)
 
-Thư mục `dist-static/` từ lệnh `npm run build:static` giải quyết sẵn cả hai:
-- Dùng thẻ `<script defer src="...">` chuẩn (IIFE), không dùng `type="module"`.
-- Sinh file `vendor/o_spreadsheet_templates.js` gán sẵn nội dung XML vào `window.O_SPREADSHEET_TEMPLATES`, nên `app.js` đọc trực tiếp mà không cần gọi `fetch()`:
+Nếu trang đích không hỗ trợ `<script type="module">` (hoặc cần click đúp mở trực tiếp bằng giao thức `file://` không qua HTTP server), dùng bộ IIFE trong `dist/winbox-plugin.iife.js`:
 
-```js
-const templates =
-  typeof window.O_SPREADSHEET_TEMPLATES === "string"
-    ? window.O_SPREADSHEET_TEMPLATES
-    : await (await fetch("./vendor/o_spreadsheet.xml")).text();
+```html
+<link rel="stylesheet" href="./o_spreadsheet.css" />
+<link rel="stylesheet" href="./winbox-plugin.css" />
+
+<script src="./owl.iife.js"></script>
+<script src="./o_spreadsheet.iife.js"></script>
+<script src="./winbox.bundle.min.js"></script>
+<script src="./winbox-plugin.iife.js"></script>
+<script>
+  o_spreadsheet_winbox.installWinBoxPlugin({ showCellIcon: "all" });
+</script>
 ```
+
+> Lưu ý: `winbox-plugin.iife.js` cũng được tách riêng khỏi `winbox.js`, nên cần nạp `winbox.bundle.min.js` (tạo `window.WinBox`) trước `winbox-plugin.iife.js`.
 
 ### 1.4 Mở cửa sổ WinBox bằng code từ Store
 

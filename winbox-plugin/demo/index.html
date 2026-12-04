@@ -23,13 +23,19 @@
         height: 100%;
       }
     </style>
+    <script type="importmap">
+      {
+        "imports": {
+          "@odoo/owl": "../node_modules/@odoo/owl/dist/owl.es.js",
+          "@odoo/o-spreadsheet": "../node_modules/@odoo/o-spreadsheet/dist/o_spreadsheet.esm.js",
+          "winbox": "../dist/winbox.esm.js",
+          "@o-spreadsheet/winbox-plugin": "../dist/winbox-plugin.esm.js"
+        }
+      }
+    </script>
   </head>
   <body>
     <div id="app"></div>
-    <script src="../node_modules/@odoo/owl/dist/owl.iife.js"></script>
-    <script src="../node_modules/@odoo/o-spreadsheet/dist/o_spreadsheet.iife.js"></script>
-    <script src="../node_modules/winbox/dist/winbox.bundle.min.js"></script>
-    <script src="../dist/winbox-plugin.iife.js"></script>
     <script src="./demo.js" type="module"></script>
   </body>
 </html>
